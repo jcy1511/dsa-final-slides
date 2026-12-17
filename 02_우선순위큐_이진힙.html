@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Part 2. 우선순위 큐 &amp; 이진 힙 — 자료구조 기말 총정리</title>
+  <style>
+    :root {
+      --bg-viewport: #040c10;
+      --bg-slide: #091318;
+      --bg-surface: #0e1a21;
+      --bg-card: #12222b;
+      --bg-card-alt: #162a35;
+      --bg-code: #070e14;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      /* Part 2 Theme: Teal & Emerald */
+      --accent: #14b8a6;
+      --accent-light: #2dd4bf;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --accent-border: rgba(20, 184, 166, 0.38);
+
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.38);
+
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --violet: #a855f7;
+      --violet-soft: rgba(168, 85, 247, 0.14);
+
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #0d262b 0%, var(--bg-viewport) 70%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.15);
+      z-index: 200;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, var(--accent), var(--emerald));
+      transition: width 0.25s ease;
+    }
+
+    /* Floating Top Bar */
+    .top-bar {
+      position: fixed;
+      top: 10px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 150;
+      pointer-events: none;
+    }
+    .top-bar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(14, 26, 33, 0.88);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.18s ease;
+      font-family: var(--font-sans);
+    }
+    .nav-pill:hover {
+      background: rgba(22, 42, 53, 0.95);
+      color: var(--text-main);
+      border-color: var(--accent-light);
+    }
+    .nav-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-light);
+    }
+
+    /* Stage Wrapper */
+    .app-shell {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 46px 20px 58px;
+    }
+    body.is-fullscreen .app-shell { padding: 8px; }
+    body.is-fullscreen .top-bar { opacity: 0.25; transition: opacity 0.2s; }
+    body.is-fullscreen .top-bar:hover { opacity: 1; }
+
+    .stage-frame {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-slide);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 28px 70px -15px rgba(0, 0, 0, 0.78);
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+    }
+    .slide.active {
+      display: flex;
+      animation: slideIn 0.22s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0.4; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Slide Chrome */
+    .slide-accent-line {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--emerald) 100%);
+      flex-shrink: 0;
+    }
+    .slide-header {
+      padding: 16px 40px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 26, 33, 0.8);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--emerald-light);
+      margin-bottom: 4px;
+    }
+    .kicker-badge {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-light);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+    }
+    .slide-title {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+    .slide-ref {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(22, 42, 53, 0.75);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .slide-body {
+      flex: 1;
+      padding: 18px 40px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .slide-footer {
+      height: 34px;
+      padding: 0 40px;
+      border-top: 1px solid var(--border);
+      background: rgba(14, 26, 33, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* Bottom Navigation */
+    .bottom-controls {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      background: rgba(14, 26, 33, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      z-index: 150;
+    }
+    .ctrl-btn {
+      background: rgba(22, 42, 53, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+    .ctrl-btn:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #042f2e;
+    }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-light);
+      min-width: 66px;
+      text-align: center;
+    }
+    .key-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+    }
+
+    /* TOC Drawer */
+    .toc-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.6);
+      backdrop-filter: blur(3px);
+      z-index: 250;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toc-backdrop.open { opacity: 1; pointer-events: auto; }
+    .toc-drawer {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: 345px;
+      background: #0a161c;
+      border-right: 1px solid var(--border-strong);
+      z-index: 260;
+      transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 18px;
+    }
+    .toc-drawer.open { transform: translateX(0); }
+    .toc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .toc-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .toc-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .toc-close:hover { background: var(--bg-card); color: #fff; }
+    .toc-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-sub);
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .toc-item:hover { background: var(--bg-card); color: var(--text-main); }
+    .toc-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-light);
+    }
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-muted);
+    }
+    .toc-item.active .toc-num { background: var(--accent); color: #042f2e; }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 0; }
+    .grid-2-wide-left { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 16px; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; min-height: 0; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .flex-1 { flex: 1; min-height: 0; }
+    .col-stack { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+
+    /* Cards & Callouts */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .dot.emerald { background: var(--emerald); }
+    .dot.blue { background: var(--blue); }
+    .dot.amber { background: var(--amber); }
+    .dot.rose { background: var(--rose); }
+    .dot.violet { background: var(--violet); }
+
+    .callout {
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      border-left: 3.5px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-sub);
+    }
+    .callout strong { color: var(--text-main); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.danger { border-left-color: var(--rose); background: var(--rose-soft); }
+    .callout.blue { border-left-color: var(--blue); background: var(--blue-soft); }
+
+    ul.bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.4px;
+      line-height: 1.48;
+      color: var(--text-sub);
+    }
+    ul.bullet-list li { position: relative; padding-left: 16px; }
+    ul.bullet-list li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--accent-light);
+      font-weight: 700;
+    }
+    ul.bullet-list strong { color: var(--text-main); }
+
+    /* Code Blocks */
+    .code-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .code-head {
+      background: #0e1c24;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+    }
+    .code-lang {
+      color: var(--accent-light);
+      font-size: 10.5px;
+      background: var(--accent-soft);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+    pre.code {
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .kw { color: #c084fc; font-weight: 600; }
+    .fn { color: #2dd4bf; }
+    .str { color: #34d399; }
+    .num { color: #fbbf24; }
+    .cm { color: #64748b; font-style: italic; }
+    .hl-line {
+      display: block;
+      background: rgba(20, 184, 166, 0.2);
+      margin: 0 -14px;
+      padding: 0 14px;
+      border-left: 3px solid var(--accent-light);
+    }
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: rgba(20, 184, 166, 0.16);
+      color: #5eead4;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(20, 184, 166, 0.28);
+    }
+
+    /* Tables */
+    table.styled-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.styled-table th {
+      background: #132c35;
+      color: var(--accent-light);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    table.styled-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-sub);
+      vertical-align: middle;
+    }
+    table.styled-table tr:last-child td { border-bottom: none; }
+    table.styled-table tr.highlight-row td {
+      background: rgba(20, 184, 166, 0.12);
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    /* Cover Slide */
+    .slide-cover {
+      background:
+        radial-gradient(circle at 82% 20%, rgba(16, 185, 129, 0.22), transparent 44%),
+        radial-gradient(circle at 18% 82%, rgba(20, 184, 166, 0.24), transparent 46%),
+        linear-gradient(135deg, #061015 0%, #0b1f27 55%, #07141a 100%);
+      padding: 52px 60px;
+      justify-content: space-between;
+    }
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 36px;
+      align-items: center;
+      flex: 1;
+    }
+    .cover-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-light);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+    .cover-title {
+      font-size: 44px;
+      font-weight: 900;
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 30%, #5eead4 75%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 14px;
+    }
+    .cover-subtitle {
+      font-size: 18.5px;
+      color: var(--text-sub);
+      font-weight: 500;
+      margin-bottom: 28px;
+    }
+    .badge-wrap { display: flex; flex-wrap: wrap; gap: 9px; }
+    .kw-badge {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 8px;
+      background: rgba(18, 34, 43, 0.9);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+    }
+    .kw-badge.teal { border-color: var(--accent-border); color: #5eead4; background: var(--accent-soft); }
+    .kw-badge.emerald { border-color: var(--emerald-border); color: #6ee7b7; background: var(--emerald-soft); }
+
+    /* Interactive Controls */
+    .sim-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      flex-shrink: 0;
+    }
+    .btn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sim-btn {
+      background: #172d38;
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+    .sim-btn:hover:not(:disabled) {
+      border-color: var(--accent-light);
+      color: #fff;
+      background: #1f3d4b;
+    }
+    .sim-btn.active {
+      background: linear-gradient(135deg, var(--accent), #0d9488);
+      border-color: var(--accent-light);
+      color: #042f2e;
+      box-shadow: 0 0 12px rgba(20, 184, 166, 0.35);
+    }
+    .sim-btn.insert-btn {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: #34d399;
+    }
+    .sim-btn.insert-btn:hover:not(:disabled) { background: var(--emerald); color: #052e16; }
+    .sim-btn.delete-btn {
+      background: var(--rose-soft);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+    .sim-btn.delete-btn:hover:not(:disabled) { background: var(--rose); color: #fff; }
+    .sim-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .sim-input {
+      width: 72px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: #070e14;
+      border: 1px solid var(--accent-border);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+    .sim-input:focus { border-color: var(--accent-light); box-shadow: 0 0 0 2px rgba(20,184,166,0.25); }
+
+    .svg-stage {
+      background: #071016;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .step-log {
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(20, 184, 166, 0.11);
+      border: 1px solid var(--accent-border);
+      border-radius: 9px;
+      padding: 8px 13px;
+      line-height: 1.45;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* 1-Based Array Bar in Simulator */
+    .array-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding: 4px 2px;
+    }
+    .arr-cell {
+      min-width: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #0d1c24;
+      text-align: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+    .arr-cell.dummy { opacity: 0.45; border-style: dashed; }
+    .arr-cell.compare {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.18);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+    }
+    .arr-cell.swap {
+      border-color: #2dd4bf;
+      background: rgba(20, 184, 166, 0.25);
+      box-shadow: 0 0 12px rgba(20, 184, 166, 0.4);
+    }
+    .arr-idx {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 0;
+    }
+    .arr-val {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      padding: 5px 4px;
+    }
+
+    /* Metric Pills for Summary */
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 12px;
+      text-align: center;
+    }
+    .metric-label { font-size: 11.5px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; }
+    .metric-val { font-family: var(--font-mono); font-size: 16px; font-weight: 900; color: var(--accent-light); }
+    .metric-sub { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
+
+    .checklist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .check-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+    .check-num {
+      width: 26px; height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--emerald));
+      color: #042f2e;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .check-title { font-size: 13.5px; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
+    .check-desc { font-size: 12.2px; line-height: 1.46; color: var(--text-sub); }
+
+    svg text { font-family: var(--font-sans); user-select: none; }
+    svg text.mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <!-- Progress Bar -->
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-group">
+      <a href="index.html" class="nav-pill" title="전체 목차(index.html)로 돌아가기">← index.html</a>
+      <button class="nav-pill" id="tocToggleBtn" title="슬라이드 목차 열기 (M)">☰ 목차</button>
+    </div>
+    <div class="top-bar-group">
+      <button class="nav-pill" id="fullscreenBtn" title="전체화면 전환 (F)">⛶ 전체화면</button>
+    </div>
+  </div>
+
+  <!-- TOC Drawer -->
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+  <aside class="toc-drawer" id="tocDrawer" aria-label="슬라이드 목차">
+    <div class="toc-header">
+      <div class="toc-title">Part 2. 우선순위 큐 &amp; 이진 힙</div>
+      <button class="toc-close" id="tocCloseBtn">✕</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </aside>
+
+  <!-- Main 16:9 Stage -->
+  <main class="app-shell">
+    <div class="stage-frame" id="stageFrame">
+
+      <!-- ================= SLIDE 1: 표지 ================= -->
+      <section class="slide slide-cover active" data-title="표지 — Part 2. 우선순위 큐 &amp; 이진 힙">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-tag">📗 자료구조 및 알고리즘 · 기말고사 총정리</div>
+            <h1 class="cover-title">Part 2.<br/>우선순위 큐 &amp; 이진 힙</h1>
+            <p class="cover-subtitle">통합본 p.33~61, p.95~97 · 완전이진트리 배열 매핑 · Heapify O(n) · heapq 실전</p>
+            <div class="badge-wrap">
+              <span class="kw-badge teal">Priority Queue</span>
+              <span class="kw-badge teal">Complete Binary Tree</span>
+              <span class="kw-badge emerald">Max / Min Heap</span>
+              <span class="kw-badge emerald">Heapify O(n)</span>
+              <span class="kw-badge">Heap Sort</span>
+              <span class="kw-badge teal">Python heapq</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; align-items:center;">
+            <svg viewBox="0 0 420 380" width="410" height="370">
+              <defs>
+                <linearGradient id="gTealEm" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#14b8a6"/>
+                  <stop offset="100%" stop-color="#10b981"/>
+                </linearGradient>
+                <filter id="glowTeal" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="5" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <circle cx="210" cy="175" r="158" fill="none" stroke="rgba(20,184,166,0.14)" stroke-width="1.5" stroke-dasharray="6 6"/>
+              <!-- Edges -->
+              <g stroke="#334155" stroke-width="3" stroke-linecap="round">
+                <line x1="210" y1="62" x2="120" y2="148"/>
+                <line x1="210" y1="62" x2="300" y2="148"/>
+                <line x1="120" y1="148" x2="72" y2="236"/>
+                <line x1="120" y1="148" x2="168" y2="236"/>
+                <line x1="300" y1="148" x2="252" y2="236"/>
+                <line x1="300" y1="148" x2="348" y2="236"/>
+              </g>
+              <!-- Root Max Node -->
+              <g filter="url(#glowTeal)">
+                <circle cx="210" cy="62" r="29" fill="url(#gTealEm)"/>
+                <text x="210" y="70" text-anchor="middle" fill="#042f2e" font-size="22" font-weight="900" class="mono">90</text>
+              </g>
+              <text x="210" y="24" text-anchor="middle" fill="#5eead4" font-size="12" font-weight="800" class="mono">ROOT (MAX)</text>
+
+              <!-- Level 2 -->
+              <circle cx="120" cy="148" r="24" fill="#12222b" stroke="#14b8a6" stroke-width="2.8"/>
+              <text x="120" y="155" text-anchor="middle" fill="#5eead4" font-size="18" font-weight="800" class="mono">75</text>
+
+              <circle cx="300" cy="148" r="24" fill="#12222b" stroke="#10b981" stroke-width="2.8"/>
+              <text x="300" y="155" text-anchor="middle" fill="#6ee7b7" font-size="18" font-weight="800" class="mono">80</text>
+
+              <!-- Level 3 -->
+              <circle cx="72" cy="236" r="21" fill="#091318" stroke="#64748b" stroke-width="2.2"/>
+              <text x="72" y="242" text-anchor="middle" fill="#e2e8f0" font-size="15.5" font-weight="700" class="mono">60</text>
+
+              <circle cx="168" cy="236" r="21" fill="#091318" stroke="#64748b" stroke-width="2.2"/>
+              <text x="168" y="242" text-anchor="middle" fill="#e2e8f0" font-size="15.5" font-weight="700" class="mono">55</text>
+
+              <circle cx="252" cy="236" r="21" fill="#091318" stroke="#64748b" stroke-width="2.2"/>
+              <text x="252" y="242" text-anchor="middle" fill="#e2e8f0" font-size="15.5" font-weight="700" class="mono">70</text>
+
+              <circle cx="348" cy="236" r="21" fill="#091318" stroke="#64748b" stroke-width="2.2"/>
+              <text x="348" y="242" text-anchor="middle" fill="#e2e8f0" font-size="15.5" font-weight="700" class="mono">65</text>
+
+              <!-- Bottom Array Strip -->
+              <g transform="translate(30, 298)">
+                <rect x="0" y="0" width="360" height="52" rx="10" fill="rgba(14,26,33,0.9)" stroke="rgba(20,184,166,0.4)"/>
+                <text x="180" y="20" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" class="mono">1-based Array Mapping</text>
+                <text x="180" y="40" text-anchor="middle" fill="#5eead4" font-size="14" font-weight="800" class="mono">[None, 90, 75, 80, 60, 55, 70, 65]</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:16px; font-size:13px; color:var(--text-muted);">
+          <span>키보드 <code class="inline">←</code> <code class="inline">→</code> 로 슬라이드 이동 · <code class="inline">M</code> 목차 · <code class="inline">F</code> 전체화면</span>
+          <span style="color:var(--accent-light); font-weight:700;">10 Slides · Interactive Max/Min Heap Simulator</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 2: 우선순위 큐 개념 & 구현 비교 ================= -->
+      <section class="slide" data-title="우선순위 큐 (Priority Queue) 개념 &amp; 구현 비교">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">ADT</span> Priority Queue</div>
+            <h2 class="slide-title">우선순위 큐 (Priority Queue) 개념 &amp; 구현 비교</h2>
+          </div>
+          <div class="slide-ref">통합본 p.33 ~ 36</div>
+        </div>
+        <div class="slide-body">
+          <div class="callout">
+            <strong>우선순위 큐(Priority Queue) 정의:</strong> 각 데이터가 <strong>우선순위(Key)</strong>를 가지며, 들어온 순서(LIFO/FIFO)와 무관하게 <strong>가장 우선순위가 높은 요소가 먼저 삭제</strong>되는 추상 자료구조(ADT).
+          </div>
+
+          <div class="grid-2 flex-1">
+            <!-- Left: Stack vs Queue vs PQ + Applications -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>스택 · 큐 · 우선순위 큐 비교</div>
+                <div class="svg-stage" style="height:175px; padding:8px;">
+                  <svg viewBox="0 0 540 160" width="100%" height="100%">
+                    <!-- Stack -->
+                    <rect x="10" y="14" width="160" height="132" rx="10" fill="#12222b" stroke="#475569"/>
+                    <text x="90" y="38" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="800">Stack (LIFO)</text>
+                    <text x="90" y="62" text-anchor="middle" fill="#94a3b8" font-size="12">가장 최근에 들어온</text>
+                    <text x="90" y="80" text-anchor="middle" fill="#94a3b8" font-size="12">데이터 먼저 삭제</text>
+                    <rect x="38" y="98" width="104" height="32" rx="7" fill="#1e293b" stroke="#64748b"/>
+                    <text x="90" y="119" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">Last-In First-Out</text>
+
+                    <!-- Queue -->
+                    <rect x="190" y="14" width="160" height="132" rx="10" fill="#12222b" stroke="#475569"/>
+                    <text x="270" y="38" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="800">Queue (FIFO)</text>
+                    <text x="270" y="62" text-anchor="middle" fill="#94a3b8" font-size="12">가장 먼저 들어온</text>
+                    <text x="270" y="80" text-anchor="middle" fill="#94a3b8" font-size="12">데이터 먼저 삭제</text>
+                    <rect x="214" y="98" width="112" height="32" rx="7" fill="#1e293b" stroke="#64748b"/>
+                    <text x="270" y="119" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">First-In First-Out</text>
+
+                    <!-- Priority Queue -->
+                    <rect x="370" y="14" width="160" height="132" rx="10" fill="rgba(20,184,166,0.14)" stroke="#14b8a6" stroke-width="2"/>
+                    <text x="450" y="38" text-anchor="middle" fill="#2dd4bf" font-size="14" font-weight="800">Priority Queue</text>
+                    <text x="450" y="62" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">우선순위가 가장 높은</text>
+                    <text x="450" y="80" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">데이터 먼저 삭제!</text>
+                    <rect x="394" y="98" width="112" height="32" rx="7" fill="#0d9488"/>
+                    <text x="450" y="119" text-anchor="middle" fill="#042f2e" font-size="12" font-weight="900" class="mono">Max / Min First</text>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="card flex-1">
+                <div class="card-title"><span class="dot emerald"></span>대표 응용 분야</div>
+                <ul class="bullet-list">
+                  <li><strong>시뮬레이션 시스템:</strong> 사건 발생 시각이 가장 빠른 이벤트부터 처리.</li>
+                  <li><strong>네트워크 트래픽 제어:</strong> 긴급 패킷(음성·실시간 제어) 우선 전송.</li>
+                  <li><strong>운영체제(OS) 작업 스케줄링:</strong> 우선순위가 높은 프로세스에 CPU 먼저 할당.</li>
+                  <li><strong>알고리즘 활용:</strong> Dijkstra 최단경로, Prim MST, Huffman 코딩.</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Right: Time Complexity Comparison Table -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>구현 자료구조별 시간복잡도 비교</div>
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>구현 방식</th>
+                    <th>삽입 (Insert)</th>
+                    <th>삭제 (Delete)</th>
+                    <th>특징</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>비정렬 배열</td>
+                    <td style="font-family:var(--font-mono); color:#34d399;">O(1)</td>
+                    <td style="font-family:var(--font-mono); color:#fda4af;">O(n)</td>
+                    <td>최댓값 탐색 + 이동</td>
+                  </tr>
+                  <tr>
+                    <td>비정렬 연결리스트</td>
+                    <td style="font-family:var(--font-mono); color:#34d399;">O(1)</td>
+                    <td style="font-family:var(--font-mono); color:#fda4af;">O(n)</td>
+                    <td>최댓값 노드 탐색</td>
+                  </tr>
+                  <tr>
+                    <td>정렬된 배열</td>
+                    <td style="font-family:var(--font-mono); color:#fda4af;">O(n)</td>
+                    <td style="font-family:var(--font-mono); color:#34d399;">O(1)</td>
+                    <td>삽입 위치 탐색 + 시프트</td>
+                  </tr>
+                  <tr>
+                    <td>정렬된 연결리스트</td>
+                    <td style="font-family:var(--font-mono); color:#fda4af;">O(n)</td>
+                    <td style="font-family:var(--font-mono); color:#34d399;">O(1)</td>
+                    <td>삽입 위치 순차 탐색</td>
+                  </tr>
+                  <tr class="highlight-row">
+                    <td style="color:#2dd4bf;">힙 (Heap · 완전이진트리)</td>
+                    <td style="font-family:var(--font-mono); color:#5eead4;">O(log n)</td>
+                    <td style="font-family:var(--font-mono); color:#5eead4;">O(log n)</td>
+                    <td>삽입·삭제 모두 균형!</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="callout emerald" style="margin-top:auto;">
+                <strong>왜 힙(Heap)을 쓰는가?</strong><br/>
+                배열/리스트 기반은 삽입과 삭제 중 한쪽이 반드시 <code class="inline">O(n)</code>이지만, <strong>힙은 삽입·삭제 모두 <code class="inline">O(log n)</code></strong>으로 균형 잡힌 최적의 성능을 제공합니다.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙</span>
+          <span>2 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 3: 힙의 정의, 조건 & 높이 ================= -->
+      <section class="slide" data-title="힙 (Heap)의 정의, 조건 &amp; 높이">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">DEFINITION</span> Binary Heap Properties</div>
+            <h2 class="slide-title">힙 (Heap)의 정의, 조건 &amp; 높이</h2>
+          </div>
+          <div class="slide-ref">통합본 p.37 ~ 40</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: 2 Conditions + Height -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>힙의 2가지 필수 조건</div>
+                <ul class="bullet-list">
+                  <li><strong>① 구조 조건 — 완전 이진 트리 (Complete Binary Tree):</strong><br/>마지막 레벨을 제외한 모든 레벨이 꽉 차 있고, 마지막 레벨은 <strong>왼쪽부터 빈칸 없이</strong> 채워짐.</li>
+                  <li><strong>② 순서 조건 — 힙 성질 (Heap Property):</strong><br/>
+                    • <strong>최대 힙 (Max Heap):</strong> <code class="inline">key(부모) ≥ key(자식)</code> → 루트가 최댓값<br/>
+                    • <strong>최소 힙 (Min Heap):</strong> <code class="inline">key(부모) ≤ key(자식)</code> → 루트가 최솟값</li>
+                </ul>
+              </div>
+
+              <div class="callout warn">
+                <strong>⚠️ 주의 (BST와의 차이점!):</strong><br/>
+                • 힙은 부모-자식 간 대소 관계만 유지하며, <strong>형제 노드 간 대소 관계는 없음!</strong> (느슨한 정렬 상태)<br/>
+                • BST와 달리 <strong>동일한 키 값(중복)을 허용</strong>합니다.
+              </div>
+
+              <div class="card flex-1">
+                <div class="card-title"><span class="dot emerald"></span>힙의 높이 (Height) 공식</div>
+                <ul class="bullet-list">
+                  <li>노드 개수가 <code class="inline">n</code>개인 완전 이진 트리의 높이:</li>
+                  <li><code class="inline">h = ⌊log₂ n⌋ + 1</code> = <code class="inline">⌈log₂(n + 1)⌉</code> (루트 레벨 = 1 기준)</li>
+                  <li>레벨 <code class="inline">k</code>의 최대 노드 수 = <code class="inline">2^(k-1)</code> → 삽입/삭제 최대 비교 횟수는 <strong>트리의 높이 <code class="inline">O(log n)</code></strong>!</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Right: Max Heap vs Min Heap SVG + Level Node Counts -->
+            <div class="card">
+              <div class="card-title"><span class="dot emerald"></span>최대 힙 vs 최소 힙 도식 &amp; 레벨별 노드 수</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 560 395" width="100%" height="100%">
+                  <!-- Max Heap (Left) -->
+                  <rect x="12" y="12" width="258" height="238" rx="11" fill="#0d1c24" stroke="rgba(20,184,166,0.4)"/>
+                  <text x="141" y="36" text-anchor="middle" fill="#2dd4bf" font-size="14" font-weight="800">최대 힙 (Max Heap)</text>
+                  <text x="141" y="54" text-anchor="middle" fill="#94a3b8" font-size="11.5" class="mono">key(부모) ≥ key(자식)</text>
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="141" y1="88" x2="86" y2="146"/>
+                    <line x1="141" y1="88" x2="196" y2="146"/>
+                    <line x1="86" y1="146" x2="56" y2="206"/>
+                    <line x1="86" y1="146" x2="116" y2="206"/>
+                    <line x1="196" y1="146" x2="166" y2="206"/>
+                  </g>
+                  <circle cx="141" cy="88" r="19" fill="#0d9488" stroke="#5eead4" stroke-width="2"/>
+                  <text x="141" y="94" text-anchor="middle" fill="#042f2e" font-size="15" font-weight="900" class="mono">9</text>
+                  <circle cx="86" cy="146" r="18" fill="#162a35" stroke="#14b8a6" stroke-width="2"/>
+                  <text x="86" y="152" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" class="mono">7</text>
+                  <circle cx="196" cy="146" r="18" fill="#162a35" stroke="#14b8a6" stroke-width="2"/>
+                  <text x="196" y="152" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" class="mono">6</text>
+                  <circle cx="56" cy="206" r="17" fill="#091318" stroke="#64748b" stroke-width="1.8"/>
+                  <text x="56" y="211" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="700" class="mono">5</text>
+                  <circle cx="116" cy="206" r="17" fill="#091318" stroke="#64748b" stroke-width="1.8"/>
+                  <text x="116" y="211" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="700" class="mono">4</text>
+                  <circle cx="166" cy="206" r="17" fill="#091318" stroke="#64748b" stroke-width="1.8"/>
+                  <text x="166" y="211" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="700" class="mono">2</text>
+
+                  <!-- Min Heap (Right) -->
+                  <rect x="290" y="12" width="258" height="238" rx="11" fill="#0d1c24" stroke="rgba(16,185,129,0.4)"/>
+                  <text x="419" y="36" text-anchor="middle" fill="#34d399" font-size="14" font-weight="800">최소 힙 (Min Heap)</text>
+                  <text x="419" y="54" text-anchor="middle" fill="#94a3b8" font-size="11.5" class="mono">key(부모) ≤ key(자식)</text>
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="419" y1="88" x2="364" y2="146"/>
+                    <line x1="419" y1="88" x2="474" y2="146"/>
+                    <line x1="364" y1="146" x2="334" y2="206"/>
+                    <line x1="364" y1="146" x2="394" y2="206"/>
+                    <line x1="474" y1="146" x2="444" y2="206"/>
+                  </g>
+                  <circle cx="419" cy="88" r="19" fill="#10b981" stroke="#6ee7b7" stroke-width="2"/>
+                  <text x="419" y="94" text-anchor="middle" fill="#052e16" font-size="15" font-weight="900" class="mono">2</text>
+                  <circle cx="364" cy="146" r="18" fill="#162a35" stroke="#10b981" stroke-width="2"/>
+                  <text x="364" y="152" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" class="mono">4</text>
+                  <circle cx="474" cy="146" r="18" fill="#162a35" stroke="#10b981" stroke-width="2"/>
+                  <text x="474" y="152" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" class="mono">6</text>
+                  <circle cx="334" cy="206" r="17" fill="#091318" stroke="#64748b" stroke-width="1.8"/>
+                  <text x="334" y="211" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="700" class="mono">7</text>
+                  <circle cx="394" cy="206" r="17" fill="#091318" stroke="#64748b" stroke-width="1.8"/>
+                  <text x="394" y="211" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="700" class="mono">5</text>
+                  <circle cx="444" cy="206" r="17" fill="#091318" stroke="#64748b" stroke-width="1.8"/>
+                  <text x="444" y="211" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="700" class="mono">9</text>
+
+                  <!-- Level Capacity Box -->
+                  <rect x="12" y="264" width="536" height="118" rx="11" fill="#102029" stroke="rgba(148,163,184,0.2)"/>
+                  <text x="28" y="288" fill="#5eead4" font-size="13" font-weight="800">완전 이진 트리의 레벨별 최대 노드 수 &amp; 높이</text>
+                  <g font-size="12" class="mono">
+                    <rect x="28" y="302" width="115" height="32" rx="6" fill="#162a35" stroke="#14b8a6"/>
+                    <text x="85" y="322" text-anchor="middle" fill="#e2e8f0">Lv 1: 2⁰ = 1</text>
+
+                    <rect x="155" y="302" width="115" height="32" rx="6" fill="#162a35" stroke="#14b8a6"/>
+                    <text x="212" y="322" text-anchor="middle" fill="#e2e8f0">Lv 2: 2¹ = 2</text>
+
+                    <rect x="282" y="302" width="115" height="32" rx="6" fill="#162a35" stroke="#14b8a6"/>
+                    <text x="339" y="322" text-anchor="middle" fill="#e2e8f0">Lv 3: 2² = 4</text>
+
+                    <rect x="409" y="302" width="122" height="32" rx="6" fill="#162a35" stroke="#10b981"/>
+                    <text x="470" y="322" text-anchor="middle" fill="#6ee7b7">Lv k: 2^(k-1)</text>
+                  </g>
+                  <text x="28" y="362" fill="#cbd5e1" font-size="12.5">총 노드 수 <tspan fill="#5eead4" font-weight="800" class="mono">2^(h-1) ≤ n ≤ 2^h - 1</tspan>  ⇒  높이 <tspan fill="#34d399" font-weight="800" class="mono">h = ⌊log₂ n⌋ + 1</tspan></text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙</span>
+          <span>3 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 4: 힙의 배열 구현 ================= -->
+      <section class="slide" data-title="힙의 배열 구현 (1-based vs 0-based 인덱스)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">ARRAY MAPPING</span> Index Formulas</div>
+            <h2 class="slide-title">힙의 배열 구현 (1-based vs 0-based 인덱스)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.41 ~ 43</div>
+        </div>
+        <div class="slide-body">
+          <!-- Top: Formula Comparison Cards -->
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="card" style="border-color:var(--accent-border);">
+              <div class="card-title"><span class="dot"></span>1-based 인덱스 (강의/교재 표준 · index 0 = None)</div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; font-family:var(--font-mono); font-size:13px;">
+                <span class="kw-badge teal">왼쪽 자식 = 2 * i</span>
+                <span class="kw-badge teal">오른쪽 자식 = 2 * i + 1</span>
+                <span class="kw-badge emerald">부모 = i // 2</span>
+              </div>
+            </div>
+
+            <div class="card" style="border-color:var(--emerald-border);">
+              <div class="card-title"><span class="dot emerald"></span>0-based 인덱스 (Python <code class="inline">heapq</code> 표준)</div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; font-family:var(--font-mono); font-size:13px;">
+                <span class="kw-badge emerald">왼쪽 자식 = 2 * i + 1</span>
+                <span class="kw-badge emerald">오른쪽 자식 = 2 * i + 2</span>
+                <span class="kw-badge teal">부모 = (i - 1) // 2</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom: SVG Tree <-> Array Mapping -->
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot"></span>완전 이진 트리 ↔ 1-based 배열 매핑 시각화 <code class="inline">[90, 75, 80, 60, 55, 70, 65, 45, 30]</code></div>
+            <div class="svg-stage flex-1" style="padding:8px;">
+              <svg viewBox="0 0 1160 355" width="100%" height="100%">
+                <defs>
+                  <marker id="arrMap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
+                  </marker>
+                </defs>
+                <!-- Left: Tree -->
+                <g transform="translate(20, 8)">
+                  <g stroke="#475569" stroke-width="2.4">
+                    <line x1="255" y1="38" x2="145" y2="108"/>
+                    <line x1="255" y1="38" x2="365" y2="108"/>
+                    <line x1="145" y1="108" x2="88" y2="184"/>
+                    <line x1="145" y1="108" x2="202" y2="184"/>
+                    <line x1="365" y1="108" x2="308" y2="184"/>
+                    <line x1="365" y1="108" x2="422" y2="184"/>
+                    <line x1="88" y1="184" x2="54" y2="262"/>
+                    <line x1="88" y1="184" x2="122" y2="262"/>
+                  </g>
+                  <!-- Highlight i=2 -> 4,5 -->
+                  <line x1="145" y1="108" x2="88" y2="184" stroke="#2dd4bf" stroke-width="3.2"/>
+                  <line x1="145" y1="108" x2="202" y2="184" stroke="#34d399" stroke-width="3.2"/>
+
+                  <!-- Nodes with [index] badge -->
+                  <!-- 1:90 -->
+                  <circle cx="255" cy="38" r="21" fill="#0d9488" stroke="#5eead4" stroke-width="2"/>
+                  <text x="255" y="44" text-anchor="middle" fill="#042f2e" font-size="15" font-weight="900" class="mono">90</text>
+                  <text x="285" y="25" fill="#5eead4" font-size="11.5" font-weight="800" class="mono">[1]</text>
+
+                  <!-- 2:75 -->
+                  <circle cx="145" cy="108" r="21" fill="#164e63" stroke="#2dd4bf" stroke-width="2.8"/>
+                  <text x="145" y="114" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">75</text>
+                  <text x="112" y="96" fill="#2dd4bf" font-size="11.5" font-weight="800" class="mono">[2]</text>
+
+                  <!-- 3:80 -->
+                  <circle cx="365" cy="108" r="21" fill="#162a35" stroke="#14b8a6" stroke-width="2"/>
+                  <text x="365" y="114" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="800" class="mono">80</text>
+                  <text x="394" y="96" fill="#94a3b8" font-size="11.5" font-weight="700" class="mono">[3]</text>
+
+                  <!-- 4:60, 5:55, 6:70, 7:65 -->
+                  <circle cx="88" cy="184" r="20" fill="#162a35" stroke="#2dd4bf" stroke-width="2.5"/>
+                  <text x="88" y="190" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" class="mono">60</text>
+                  <text x="56" y="172" fill="#2dd4bf" font-size="11.5" font-weight="800" class="mono">[4]</text>
+
+                  <circle cx="202" cy="184" r="20" fill="#162a35" stroke="#34d399" stroke-width="2.5"/>
+                  <text x="202" y="190" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" class="mono">55</text>
+                  <text x="230" y="172" fill="#34d399" font-size="11.5" font-weight="800" class="mono">[5]</text>
+
+                  <circle cx="308" cy="184" r="20" fill="#091318" stroke="#64748b" stroke-width="2"/>
+                  <text x="308" y="190" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="700" class="mono">70</text>
+                  <text x="278" y="172" fill="#94a3b8" font-size="11" class="mono">[6]</text>
+
+                  <circle cx="422" cy="184" r="20" fill="#091318" stroke="#64748b" stroke-width="2"/>
+                  <text x="422" y="190" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="700" class="mono">65</text>
+                  <text x="448" y="172" fill="#94a3b8" font-size="11" class="mono">[7]</text>
+
+                  <!-- 8:45, 9:30 -->
+                  <circle cx="54" cy="262" r="19" fill="#091318" stroke="#64748b" stroke-width="2"/>
+                  <text x="54" y="268" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="700" class="mono">45</text>
+                  <text x="24" y="252" fill="#94a3b8" font-size="11" class="mono">[8]</text>
+
+                  <circle cx="122" cy="262" r="19" fill="#091318" stroke="#64748b" stroke-width="2"/>
+                  <text x="122" y="268" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="700" class="mono">30</text>
+                  <text x="148" y="252" fill="#94a3b8" font-size="11" class="mono">[9]</text>
+                </g>
+
+                <!-- Right: Array Representation with Parent-Child Arcs -->
+                <g transform="translate(515, 78)">
+                  <text x="0" y="-18" fill="#5eead4" font-size="14" font-weight="800">1-based 배열 표현 (빈 공간 ZERO!)</text>
+
+                  <!-- Arcs from index 2 (x=152) to 4 (x=276) and 5 (x=338) -->
+                  <path d="M 152 38 Q 214 -26 276 38" fill="none" stroke="#2dd4bf" stroke-width="2.2" marker-end="url(#arrMap)"/>
+                  <text x="214" y="2" text-anchor="middle" fill="#2dd4bf" font-size="11.5" font-weight="800" class="mono">2*2 = 4 (L)</text>
+
+                  <path d="M 152 108 Q 245 178 338 108" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrMap)"/>
+                  <text x="245" y="160" text-anchor="middle" fill="#34d399" font-size="11.5" font-weight="800" class="mono">2*2 + 1 = 5 (R)</text>
+
+                  <!-- Array Cells: 0..9, width 60 each -->
+                  <g font-family="var(--font-mono)">
+                    <!-- 0: None -->
+                    <rect x="0" y="42" width="58" height="62" rx="8" fill="#0d171f" stroke="#475569" stroke-dasharray="4 3"/>
+                    <text x="29" y="61" text-anchor="middle" fill="#64748b" font-size="11">idx 0</text>
+                    <text x="29" y="88" text-anchor="middle" fill="#64748b" font-size="13">None</text>
+
+                    <!-- 1: 90 -->
+                    <rect x="62" y="42" width="58" height="62" rx="8" fill="#0f3338" stroke="#14b8a6" stroke-width="1.8"/>
+                    <text x="91" y="61" text-anchor="middle" fill="#5eead4" font-size="11">idx 1</text>
+                    <text x="91" y="88" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">90</text>
+
+                    <!-- 2: 75 (Active) -->
+                    <rect x="124" y="42" width="58" height="62" rx="8" fill="#164e63" stroke="#2dd4bf" stroke-width="2.5"/>
+                    <text x="153" y="61" text-anchor="middle" fill="#2dd4bf" font-size="11" font-weight="800">idx 2</text>
+                    <text x="153" y="88" text-anchor="middle" fill="#fff" font-size="16" font-weight="900">75</text>
+
+                    <!-- 3: 80 -->
+                    <rect x="186" y="42" width="58" height="62" rx="8" fill="#12222b" stroke="#475569"/>
+                    <text x="215" y="61" text-anchor="middle" fill="#94a3b8" font-size="11">idx 3</text>
+                    <text x="215" y="88" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">80</text>
+
+                    <!-- 4: 60 (Left child of 2) -->
+                    <rect x="248" y="42" width="58" height="62" rx="8" fill="#122c35" stroke="#2dd4bf" stroke-width="2"/>
+                    <text x="277" y="61" text-anchor="middle" fill="#2dd4bf" font-size="11" font-weight="800">idx 4</text>
+                    <text x="277" y="88" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">60</text>
+
+                    <!-- 5: 55 (Right child of 2) -->
+                    <rect x="310" y="42" width="58" height="62" rx="8" fill="#0f2c27" stroke="#34d399" stroke-width="2"/>
+                    <text x="339" y="61" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800">idx 5</text>
+                    <text x="339" y="88" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">55</text>
+
+                    <!-- 6: 70 -->
+                    <rect x="372" y="42" width="58" height="62" rx="8" fill="#12222b" stroke="#475569"/>
+                    <text x="401" y="61" text-anchor="middle" fill="#94a3b8" font-size="11">idx 6</text>
+                    <text x="401" y="88" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">70</text>
+
+                    <!-- 7: 65 -->
+                    <rect x="434" y="42" width="58" height="62" rx="8" fill="#12222b" stroke="#475569"/>
+                    <text x="463" y="61" text-anchor="middle" fill="#94a3b8" font-size="11">idx 7</text>
+                    <text x="463" y="88" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">65</text>
+
+                    <!-- 8: 45 -->
+                    <rect x="496" y="42" width="58" height="62" rx="8" fill="#12222b" stroke="#475569"/>
+                    <text x="525" y="61" text-anchor="middle" fill="#94a3b8" font-size="11">idx 8</text>
+                    <text x="525" y="88" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">45</text>
+
+                    <!-- 9: 30 -->
+                    <rect x="558" y="42" width="58" height="62" rx="8" fill="#12222b" stroke="#475569"/>
+                    <text x="587" y="61" text-anchor="middle" fill="#94a3b8" font-size="11">idx 9</text>
+                    <text x="587" y="88" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">30</text>
+                  </g>
+
+                  <!-- Formula Note -->
+                  <rect x="0" y="192" width="616" height="58" rx="10" fill="rgba(20,184,166,0.1)" stroke="rgba(20,184,166,0.32)"/>
+                  <text x="16" y="216" fill="#5eead4" font-size="13" font-weight="800">💡 왜 포인터(링크) 대신 배열을 쓰는가?</text>
+                  <text x="16" y="237" fill="#cbd5e1" font-size="12.3">완전 이진 트리는 중간에 빈 노드가 없으므로 메모리 낭비가 없고, O(1) 산술 연산으로 부모/자식에 즉시 접근!</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙</span>
+          <span>4 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 5: 최대 힙 삽입 연산 (Up-Heap) ================= -->
+      <section class="slide" data-title="최대 힙 삽입 연산 (Up-Heap / Sift-Up)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INSERT · O(log n)</span> Up-Heap / Sift-Up</div>
+            <h2 class="slide-title">최대 힙 삽입 연산 (Up-Heap / Sift-Up)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.44 ~ 47</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: SVG Step Diagram (13 -> 14 insert 90) -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>강의 예제: 인덱스 14에 <code class="inline">90</code> 삽입 → 루트까지 승진!</div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 650 385" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrUpHeap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+                    </marker>
+                  </defs>
+                  <!-- Tree Edges (14 nodes) -->
+                  <g stroke="#334155" stroke-width="2.2">
+                    <!-- Lv1-Lv2 -->
+                    <line x1="325" y1="45" x2="175" y2="122"/>
+                    <line x1="325" y1="45" x2="475" y2="122"/>
+                    <!-- Lv2-Lv3 -->
+                    <line x1="175" y1="122" x2="100" y2="205"/>
+                    <line x1="175" y1="122" x2="250" y2="205"/>
+                    <line x1="475" y1="122" x2="400" y2="205"/>
+                    <line x1="475" y1="122" x2="550" y2="205"/>
+                    <!-- Lv3-Lv4 -->
+                    <line x1="100" y1="205" x2="62" y2="290"/>
+                    <line x1="100" y1="205" x2="138" y2="290"/>
+                    <line x1="250" y1="205" x2="212" y2="290"/>
+                    <line x1="250" y1="205" x2="288" y2="290"/>
+                    <line x1="400" y1="205" x2="362" y2="290"/>
+                    <line x1="400" y1="205" x2="438" y2="290"/>
+                    <line x1="550" y1="205" x2="512" y2="290"/>
+                  </g>
+
+                  <!-- Highlight Swap Path 14 -> 7 -> 3 -> 1 -->
+                  <g fill="none" stroke="#fbbf24" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#arrUpHeap)">
+                    <path d="M 526 270 Q 554 252 554 230"/>
+                    <path d="M 538 186 Q 524 148 498 134"/>
+                    <path d="M 456 106 Q 410 66 352 52"/>
+                  </g>
+                  <text x="580" y="254" fill="#fbbf24" font-size="11.5" font-weight="800" class="mono">① 90&gt;60</text>
+                  <text x="536" y="156" fill="#fbbf24" font-size="11.5" font-weight="800" class="mono">② 90&gt;70</text>
+                  <text x="412" y="64" fill="#fbbf24" font-size="11.5" font-weight="800" class="mono">③ 90&gt;80</text>
+
+                  <!-- Non-path Nodes -->
+                  <g font-size="13" font-weight="700" class="mono">
+                    <circle cx="175" cy="122" r="19" fill="#12222b" stroke="#475569" stroke-width="2"/><text x="175" y="127" text-anchor="middle" fill="#cbd5e1">75</text>
+                    <circle cx="100" cy="205" r="18" fill="#0d1a22" stroke="#475569" stroke-width="1.8"/><text x="100" y="210" text-anchor="middle" fill="#94a3b8">65</text>
+                    <circle cx="250" cy="205" r="18" fill="#0d1a22" stroke="#475569" stroke-width="1.8"/><text x="250" y="210" text-anchor="middle" fill="#94a3b8">55</text>
+                    <circle cx="400" cy="205" r="18" fill="#0d1a22" stroke="#475569" stroke-width="1.8"/><text x="400" y="210" text-anchor="middle" fill="#94a3b8">50</text>
+
+                    <circle cx="62" cy="290" r="16" fill="#091318" stroke="#334155"/><text x="62" y="295" text-anchor="middle" fill="#64748b" font-size="11.5">40</text>
+                    <circle cx="138" cy="290" r="16" fill="#091318" stroke="#334155"/><text x="138" y="295" text-anchor="middle" fill="#64748b" font-size="11.5">35</text>
+                    <circle cx="212" cy="290" r="16" fill="#091318" stroke="#334155"/><text x="212" y="295" text-anchor="middle" fill="#64748b" font-size="11.5">30</text>
+                    <circle cx="288" cy="290" r="16" fill="#091318" stroke="#334155"/><text x="288" y="295" text-anchor="middle" fill="#64748b" font-size="11.5">25</text>
+                    <circle cx="362" cy="290" r="16" fill="#091318" stroke="#334155"/><text x="362" y="295" text-anchor="middle" fill="#64748b" font-size="11.5">20</text>
+                    <circle cx="438" cy="290" r="16" fill="#091318" stroke="#334155"/><text x="438" y="295" text-anchor="middle" fill="#64748b" font-size="11.5">15</text>
+                  </g>
+
+                  <!-- Path Nodes: 1(80), 3(70), 7(60), 14(NEW 90) -->
+                  <g class="mono">
+                    <circle cx="325" cy="45" r="22" fill="#164e63" stroke="#2dd4bf" stroke-width="2.5"/>
+                    <text x="325" y="51" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">80</text>
+                    <text x="288" y="34" fill="#5eead4" font-size="11" font-weight="800">[1]</text>
+
+                    <circle cx="475" cy="122" r="20" fill="#164e63" stroke="#2dd4bf" stroke-width="2.5"/>
+                    <text x="475" y="128" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="800">70</text>
+                    <text x="444" y="112" fill="#5eead4" font-size="11" font-weight="800">[3]</text>
+
+                    <circle cx="550" cy="205" r="20" fill="#164e63" stroke="#2dd4bf" stroke-width="2.5"/>
+                    <text x="550" y="211" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="800">60</text>
+                    <text x="518" y="194" fill="#5eead4" font-size="11" font-weight="800">[7]</text>
+
+                    <circle cx="512" cy="290" r="22" fill="#f59e0b" stroke="#fde68a" stroke-width="2.8"/>
+                    <text x="512" y="296" text-anchor="middle" fill="#451a03" font-size="15.5" font-weight="900">90</text>
+                    <text x="474" y="318" fill="#fbbf24" font-size="11.5" font-weight="800">[14] NEW!</text>
+                  </g>
+
+                  <!-- Bottom Summary -->
+                  <rect x="18" y="336" width="614" height="36" rx="9" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.35)"/>
+                  <text x="325" y="359" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="700">경로: [14] 90 → [7] 60과 교환 → [3] 70과 교환 → [1] 80과 교환 → 루트 도달 (총 3회 비교)</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right: Metaphor, Steps & Python Code -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot emerald"></span>비유 &amp; 삽입 절차</div>
+                <div class="callout emerald" style="padding:8px 12px; font-size:12.5px;">
+                  <strong>비유:</strong> 신입 사원을 말단에 배치한 뒤, 상사(부모)보다 능력이 뛰어나면 위로 승진(Up-Heap)!
+                </div>
+                <ul class="bullet-list" style="font-size:13px;">
+                  <li><strong>1단계:</strong> 배열의 마지막 자리(<code class="inline">heap_size + 1</code>)에 새 값 추가.</li>
+                  <li><strong>2단계:</strong> 부모(<code class="inline">i // 2</code>)와 비교해 <code class="inline">A[i] &gt; A[parent]</code>면 교환.</li>
+                  <li><strong>3단계:</strong> 루트(<code class="inline">i == 1</code>)에 도달하거나 <code class="inline">A[i] ≤ A[parent]</code>면 종료.</li>
+                </ul>
+              </div>
+
+              <div class="code-box flex-1">
+                <div class="code-head">
+                  <span>insert &amp; _heapUp (1-based Max Heap)</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="kw">def</span> <span class="fn">insert</span>(self, key):
+    self.heap.<span class="fn">append</span>(key)
+    self.<span class="fn">_heapUp</span>(<span class="fn">len</span>(self.heap) - <span class="num">1</span>)
+
+<span class="kw">def</span> <span class="fn">_heapUp</span>(self, i):
+<span class="hl-line">    <span class="kw">while</span> i &gt; <span class="num">1</span> <span class="kw">and</span> self.heap[i] &gt; self.heap[i // <span class="num">2</span>]:</span>
+        parent = i // <span class="num">2</span>
+        self.heap[i], self.heap[parent] = \
+            self.heap[parent], self.heap[i]
+        i = parent   <span class="cm"># 부모 인덱스로 이동</span></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙</span>
+          <span>5 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 6: 최대 힙 삭제 연산 (Down-Heap) ================= -->
+      <section class="slide" data-title="최대 힙 삭제 연산 (Down-Heap / Sift-Down)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">DELETE · O(log n)</span> Down-Heap / Sift-Down</div>
+            <h2 class="slide-title">최대 힙 삭제 연산 (Down-Heap / Sift-Down)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.48 ~ 52</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: 3-Step SVG Diagram -->
+            <div class="card">
+              <div class="card-title"><span class="dot rose"></span>강의 예제: <code class="inline">[20, 5, 12, 2, 4]</code>에서 루트 <code class="inline">20</code> 삭제 과정</div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 650 380" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrDown" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
+                    </marker>
+                  </defs>
+
+                  <!-- Step 1 -->
+                  <g transform="translate(10, 14)">
+                    <rect x="0" y="0" width="200" height="295" rx="11" fill="#0d1c24" stroke="rgba(244,63,94,0.4)"/>
+                    <text x="100" y="24" text-anchor="middle" fill="#fda4af" font-size="13" font-weight="800">① 루트 삭제 &amp; 말단 이동</text>
+                    <g stroke="#475569" stroke-width="2">
+                      <line x1="100" y1="78" x2="55" y2="148"/>
+                      <line x1="100" y1="78" x2="145" y2="148"/>
+                      <line x1="55" y1="148" x2="32" y2="218"/>
+                      <line x1="55" y1="148" x2="78" y2="218" stroke-dasharray="4 3"/>
+                    </g>
+                    <path d="M 88 202 Q 130 140 116 98" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#arrDown)"/>
+                    <circle cx="100" cy="78" r="20" fill="rgba(244,63,94,0.22)" stroke="#f43f5e" stroke-width="2.4" stroke-dasharray="4 2"/>
+                    <text x="100" y="84" text-anchor="middle" fill="#fda4af" font-size="14" font-weight="800" class="mono">20</text>
+                    <circle cx="55" cy="148" r="18" fill="#162a35" stroke="#64748b" stroke-width="2"/><text x="55" y="154" text-anchor="middle" fill="#e2e8f0" font-size="14" class="mono">5</text>
+                    <circle cx="145" cy="148" r="18" fill="#162a35" stroke="#64748b" stroke-width="2"/><text x="145" y="154" text-anchor="middle" fill="#e2e8f0" font-size="14" class="mono">12</text>
+                    <circle cx="32" cy="218" r="16" fill="#091318" stroke="#64748b" stroke-width="1.8"/><text x="32" y="223" text-anchor="middle" fill="#cbd5e1" font-size="13" class="mono">2</text>
+                    <circle cx="78" cy="218" r="17" fill="#f59e0b" stroke="#fde68a" stroke-width="2"/><text x="78" y="223" text-anchor="middle" fill="#451a03" font-size="13.5" font-weight="900" class="mono">4</text>
+                    <text x="100" y="266" text-anchor="middle" fill="#cbd5e1" font-size="11.5">20 반환 후 마지막 노드</text>
+                    <text x="100" y="282" text-anchor="middle" fill="#fbbf24" font-size="11.5" font-weight="700">4를 루트(idx 1)로 이동</text>
+                  </g>
+
+                  <!-- Step 2 -->
+                  <g transform="translate(225, 14)">
+                    <rect x="0" y="0" width="200" height="295" rx="11" fill="#0d1c24" stroke="rgba(245,158,11,0.45)"/>
+                    <text x="100" y="24" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="800">② 두 자식 중 큰 쪽 선택</text>
+                    <g stroke="#475569" stroke-width="2">
+                      <line x1="100" y1="78" x2="55" y2="148"/>
+                      <line x1="100" y1="78" x2="145" y2="148" stroke="#2dd4bf" stroke-width="3"/>
+                      <line x1="55" y1="148" x2="32" y2="218"/>
+                    </g>
+                    <circle cx="100" cy="78" r="20" fill="#f59e0b" stroke="#fde68a" stroke-width="2.2"/><text x="100" y="84" text-anchor="middle" fill="#451a03" font-size="15" font-weight="900" class="mono">4</text>
+                    <circle cx="55" cy="148" r="18" fill="#162a35" stroke="#64748b" stroke-width="2"/><text x="55" y="154" text-anchor="middle" fill="#e2e8f0" font-size="14" class="mono">5</text>
+                    <circle cx="145" cy="148" r="20" fill="#0d9488" stroke="#5eead4" stroke-width="2.5"/><text x="145" y="154" text-anchor="middle" fill="#042f2e" font-size="14.5" font-weight="900" class="mono">12</text>
+                    <circle cx="32" cy="218" r="16" fill="#091318" stroke="#64748b" stroke-width="1.8"/><text x="32" y="223" text-anchor="middle" fill="#cbd5e1" font-size="13" class="mono">2</text>
+                    <text x="100" y="188" text-anchor="middle" fill="#5eead4" font-size="11.5" font-weight="800" class="mono">5 vs 12 → 12 선택!</text>
+                    <text x="100" y="266" text-anchor="middle" fill="#cbd5e1" font-size="11.5">4 &lt; 12 이므로</text>
+                    <text x="100" y="282" text-anchor="middle" fill="#2dd4bf" font-size="11.5" font-weight="700">부모(4)와 큰 자식(12) 교환</text>
+                  </g>
+
+                  <!-- Step 3 -->
+                  <g transform="translate(440, 14)">
+                    <rect x="0" y="0" width="200" height="295" rx="11" fill="#0d1c24" stroke="rgba(16,185,129,0.45)"/>
+                    <text x="100" y="24" text-anchor="middle" fill="#34d399" font-size="13" font-weight="800">③ 힙 성질 복원 완료!</text>
+                    <g stroke="#475569" stroke-width="2">
+                      <line x1="100" y1="78" x2="55" y2="148"/>
+                      <line x1="100" y1="78" x2="145" y2="148"/>
+                      <line x1="55" y1="148" x2="32" y2="218"/>
+                    </g>
+                    <circle cx="100" cy="78" r="20" fill="#10b981" stroke="#6ee7b7" stroke-width="2.5"/><text x="100" y="84" text-anchor="middle" fill="#052e16" font-size="15" font-weight="900" class="mono">12</text>
+                    <circle cx="55" cy="148" r="18" fill="#162a35" stroke="#10b981" stroke-width="2"/><text x="55" y="154" text-anchor="middle" fill="#e2e8f0" font-size="14" class="mono">5</text>
+                    <circle cx="145" cy="148" r="18" fill="#162a35" stroke="#10b981" stroke-width="2"/><text x="145" y="154" text-anchor="middle" fill="#e2e8f0" font-size="14" class="mono">4</text>
+                    <circle cx="32" cy="218" r="16" fill="#091318" stroke="#64748b" stroke-width="1.8"/><text x="32" y="223" text-anchor="middle" fill="#cbd5e1" font-size="13" class="mono">2</text>
+                    <text x="100" y="266" text-anchor="middle" fill="#cbd5e1" font-size="11.5">4는 자식 없음 → 종료!</text>
+                    <text x="100" y="282" text-anchor="middle" fill="#34d399" font-size="11.5" font-weight="800" class="mono">[12, 5, 4, 2]</text>
+                  </g>
+
+                  <rect x="10" y="324" width="630" height="42" rx="9" fill="rgba(244,63,94,0.1)" stroke="rgba(244,63,94,0.35)"/>
+                  <text x="325" y="350" text-anchor="middle" fill="#fecdd3" font-size="12.5" font-weight="700">⚠️ 왜 반드시 두 자식 중 "더 큰 자식"과 교환할까? 작은 자식(5)을 올리면 5 &lt; 12가 되어 힙 성질 위반!</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right: Metaphor + Python _heapDown Code -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>비유 &amp; 삭제 절차</div>
+                <div class="callout" style="padding:8px 12px; font-size:12.5px;">
+                  <strong>비유:</strong> 사장(루트) 자리가 비면 말단 사원을 올린 뒤, 두 부하 중 <strong>더 유능한 쪽</strong>과 비교하며 강등(Down-Heap)!
+                </div>
+                <ul class="bullet-list" style="font-size:12.8px;">
+                  <li><strong>1단계:</strong> 루트(<code class="inline">A[1]</code>) 저장 후 <strong>마지막 노드</strong>를 루트로 이동, 크기 1 감소.</li>
+                  <li><strong>2단계:</strong> 왼쪽(<code class="inline">2*p</code>)과 오른쪽(<code class="inline">2*p+1</code>) 중 <strong>더 큰 자식(<code class="inline">largest</code>)</strong> 선택.</li>
+                  <li><strong>3단계:</strong> <code class="inline">A[p] &lt; A[largest]</code>면 교환하고 내려감; 아니면 종료.</li>
+                </ul>
+              </div>
+
+              <div class="code-box flex-1">
+                <div class="code-head">
+                  <span>delete &amp; _heapDown (1-based Max Heap)</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code" style="font-size:11.6px;"><span class="kw">def</span> <span class="fn">delete</span>(self):
+    root = self.heap[<span class="num">1</span>]
+    last = self.heap.<span class="fn">pop</span>()
+    <span class="kw">if</span> <span class="fn">len</span>(self.heap) &gt; <span class="num">1</span>:
+        self.heap[<span class="num">1</span>] = last
+        self.<span class="fn">_heapDown</span>(<span class="num">1</span>)
+    <span class="kw">return</span> root
+
+<span class="kw">def</span> <span class="fn">_heapDown</span>(self, p):
+    n = <span class="fn">len</span>(self.heap) - <span class="num">1</span>
+    <span class="kw">while</span> <span class="num">2</span> * p &lt;= n:
+        c = <span class="num">2</span> * p                       <span class="cm"># 왼쪽 자식</span>
+<span class="hl-line">        <span class="kw">if</span> c + <span class="num">1</span> &lt;= n <span class="kw">and</span> self.heap[c+<span class="num">1</span>] &gt; self.heap[c]:</span>
+            c += <span class="num">1</span>                      <span class="cm"># 더 큰 자식 선택</span>
+        <span class="kw">if</span> self.heap[p] &gt;= self.heap[c]: <span class="kw">break</span>
+        self.heap[p], self.heap[c] = self.heap[c], self.heap[p]
+        p = c</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙</span>
+          <span>6 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 7: [인터랙티브] 최대/최소 힙 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] 최대/최소 힙 삽입·삭제·Heapify 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB</span> Max / Min Heap Simulator</div>
+            <h2 class="slide-title">[인터랙티브] 최대/최소 힙 삽입·삭제·Heapify 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">1-based 트리 + 배열 실시간 동기화</div>
+        </div>
+        <div class="slide-body" style="gap:10px;">
+          <!-- Toolbar -->
+          <div class="sim-toolbar">
+            <div class="btn-group" id="heapModeBtns">
+              <button class="sim-btn active" data-mode="max">Max Heap</button>
+              <button class="sim-btn" data-mode="min">Min Heap</button>
+            </div>
+
+            <div class="btn-group">
+              <input type="number" id="heapInput" class="sim-input" value="85" min="-99" max="999" aria-label="삽입할 숫자"/>
+              <button class="sim-btn insert-btn" id="heapInsertBtn">+ 삽입 (Insert)</button>
+              <button class="sim-btn delete-btn" id="heapDeleteBtn">− 루트 삭제 (Delete)</button>
+            </div>
+
+            <div class="btn-group">
+              <button class="sim-btn" id="heapPresetBtn">↺ 초기 예제</button>
+              <button class="sim-btn" id="heapRandomBtn">🎲 랜덤 Heapify</button>
+            </div>
+          </div>
+
+          <!-- SVG Tree Stage -->
+          <div class="svg-stage flex-1" style="padding:6px;">
+            <svg id="heapSvg" viewBox="0 0 1180 315" width="100%" height="100%"></svg>
+            <!-- Legend -->
+            <div style="position:absolute; top:10px; right:12px; display:flex; gap:10px; font-size:11px; color:var(--text-muted); background:rgba(14,26,33,0.88); padding:5px 10px; border-radius:8px; border:1px solid var(--border);">
+              <span style="display:flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;border-radius:50%;background:#f59e0b;"></span>비교 중</span>
+              <span style="display:flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;border-radius:50%;background:#14b8a6;"></span>교환 / 삽입</span>
+              <span id="heapSizeTag" style="color:var(--accent-light); font-family:var(--font-mono); font-weight:700;">n = 9 / 15</span>
+            </div>
+          </div>
+
+          <!-- Bottom: Log + Step Controls + 1-based Array View -->
+          <div class="card" style="padding:10px 14px; gap:8px; flex-shrink:0;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <div class="step-log" id="heapLog" style="flex:1; min-height:36px; padding:6px 12px;">초기 예제 Max Heap [90, 75, 80, 60, 55, 70, 65, 45, 30] 로드됨.</div>
+              <div class="btn-group" style="flex-shrink:0;">
+                <button class="sim-btn" id="heapPrevStepBtn">◀ 이전</button>
+                <span id="heapStepCounter" style="font-family:var(--font-mono); font-size:12px; color:var(--accent-light); min-width:54px; text-align:center;">0 / 0</span>
+                <button class="sim-btn" id="heapNextStepBtn">다음 ▶</button>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); white-space:nowrap; font-family:var(--font-mono);">1-based 배열:</span>
+              <div class="array-bar" id="heapArrayBar" style="flex:1;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙</span>
+          <span>7 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 8: makeHeap O(n), 힙 정렬 & Python heapq ================= -->
+      <section class="slide" data-title="makeHeap O(n) vs 반복 삽입 &amp; 힙 정렬 · Python heapq">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">ALGORITHM</span> Heapify · Heap Sort · heapq</div>
+            <h2 class="slide-title"><code class="inline">makeHeap</code> O(n) · 힙 정렬 &amp; Python <code class="inline">heapq</code></h2>
+          </div>
+          <div class="slide-ref">통합본 p.53 ~ 59</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: makeHeap O(n) vs Repeated Insert + Heap Sort -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>1. <code class="inline">makeHeap</code> (Bottom-Up Heapify): <strong style="color:#34d399;">O(n)</strong></div>
+                <div class="code-box">
+                  <pre class="code" style="font-size:12px;"><span class="kw">def</span> <span class="fn">makeHeap</span>(self):
+    <span class="cm"># 리프 노드(n//2 + 1 ~ n)는 이미 크기 1인 힙!</span>
+<span class="hl-line">    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>((<span class="fn">len</span>(self.heap) - <span class="num">1</span>) // <span class="num">2</span>, <span class="num">0</span>, -<span class="num">1</span>):</span>
+        self.<span class="fn">_heapDown</span>(i)</pre>
+                </div>
+                <ul class="bullet-list" style="font-size:12.6px;">
+                  <li><strong>핵심 이유:</strong> 전체 노드의 절반(리프)은 이동 0회, 바로 위 층(n/4)은 최대 1회 이동 → 급수 합이 <code class="inline">≤ 2n</code>으로 수렴하므로 <strong><code class="inline">O(n)</code></strong>!</li>
+                  <li>반면 빈 힙에 <code class="inline">insert</code>를 n번 반복하면 <code class="inline">O(n log n)</code> 소요.</li>
+                </ul>
+              </div>
+
+              <div class="card flex-1">
+                <div class="card-title"><span class="dot emerald"></span>2. 힙 정렬 (Heap Sort): <strong style="color:#2dd4bf;">O(n log n)</strong></div>
+                <ul class="bullet-list" style="font-size:12.8px;">
+                  <li><code class="inline">makeHeap</code> (<code class="inline">O(n)</code>) 후 <code class="inline">delete</code>를 <code class="inline">n</code>번 수행 (<code class="inline">O(n log n)</code>) → 전체 <strong><code class="inline">O(n log n)</code></strong>.</li>
+                  <li>최대 힙에서 순서대로 꺼내면 <strong>내림차순</strong>, 배열 뒤쪽부터 채우면 <strong>오름차순</strong> 정렬.</li>
+                  <li><strong>최고의 활용처:</strong> 전체 정렬이 아니라 <strong>상위 K개 / 하위 K개</strong>만 추출할 때 <code class="inline">O(n + K log n)</code>으로 압도적 효율!</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Right: Python heapq Patterns -->
+            <div class="col-stack">
+              <div class="card flex-1">
+                <div class="card-title"><span class="dot amber"></span>3. Python <code class="inline">heapq</code> 모듈 핵심 패턴</div>
+                <div class="callout warn" style="padding:8px 12px; font-size:12.6px;">
+                  <strong>주의:</strong> Python <code class="inline">heapq</code>는 <strong>0-based 최소 힙(Min Heap)</strong>만 기본 제공! 최대 힙은 <strong>음수(<code class="inline">-x</code>) 트릭</strong>을 사용합니다.
+                </div>
+                <div class="code-box flex-1">
+                  <div class="code-head">
+                    <span>heapq 필수 메서드 &amp; Max Heap 음수 트릭</span>
+                    <span class="code-lang">Python</span>
+                  </div>
+                  <pre class="code" style="font-size:11.8px;"><span class="kw">import</span> heapq
+
+<span class="cm"># 1) Min Heap 기본 사용 (0-based)</span>
+h = [<span class="num">5</span>, <span class="num">2</span>, <span class="num">8</span>, <span class="num">1</span>]
+heapq.<span class="fn">heapify</span>(h)          <span class="cm"># in-place O(n) 최소 힙 변환!</span>
+heapq.<span class="fn">heappush</span>(h, <span class="num">3</span>)      <span class="cm"># O(log n) 삽입</span>
+min_val = heapq.<span class="fn">heappop</span>(h) <span class="cm"># O(log n) 최솟값 삭제 → 1</span>
+peek = h[<span class="num">0</span>]               <span class="cm"># O(1) 최솟값 조회</span>
+
+<span class="cm"># 2) Max Heap 구현 — 음수(-x) 변환 트릭!</span>
+max_h = []
+<span class="kw">for</span> x <span class="kw">in</span> [<span class="num">10</span>, <span class="num">40</span>, <span class="num">25</span>]:
+<span class="hl-line">    heapq.<span class="fn">heappush</span>(max_h, -x)     <span class="cm"># 부호 반전해서 push</span></span>
+<span class="hl-line">max_val = -heapq.<span class="fn">heappop</span>(max_h)   <span class="cm"># 꺼낸 뒤 다시 - 곱해 복원 → 40</span></span></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙</span>
+          <span>8 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 9: 우선순위 큐 실전 문제 1 & 2 ================= -->
+      <section class="slide" data-title="우선순위 큐 실전 문제 1 &amp; 2 (Python heapq)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">PRACTICE</span> Coding Test &amp; Exam Problems</div>
+            <h2 class="slide-title">우선순위 큐 실전 문제 1 &amp; 2 (Python <code class="inline">heapq</code>)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.60~61, p.95~97</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Problem 1: Scoville -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>문제 1. 더 맵게 (스코빌 지수 ≥ K) — Min Heap</div>
+              <div class="callout" style="padding:8px 12px; font-size:12.4px;">
+                <strong>공식:</strong> <code class="inline">new = first_min + second_min * 2</code><br/>
+                예제: <code class="inline">[1, 2, 3, 9, 10, 12], K=7</code> → ① <code class="inline">1+2*2=5</code> → ② <code class="inline">3+5*2=13</code> → <strong>총 2회!</strong>
+              </div>
+              <div class="code-box flex-1">
+                <div class="code-head">
+                  <span>solution(scoville, K)</span>
+                  <span class="code-lang">O(N log N)</span>
+                </div>
+                <pre class="code" style="font-size:11.8px;"><span class="kw">import</span> heapq
+
+<span class="kw">def</span> <span class="fn">solution</span>(scoville, K):
+    heapq.<span class="fn">heapify</span>(scoville)       <span class="cm"># O(N) 최소 힙 구성</span>
+    cnt = <span class="num">0</span>
+    <span class="kw">while</span> scoville[<span class="num">0</span>] &lt; K:
+        <span class="kw">if</span> <span class="fn">len</span>(scoville) &lt; <span class="num">2</span>:
+            <span class="kw">return</span> -<span class="num">1</span>             <span class="cm"># 만들 수 없는 경우</span>
+        a = heapq.<span class="fn">heappop</span>(scoville)
+        b = heapq.<span class="fn">heappop</span>(scoville)
+<span class="hl-line">        heapq.<span class="fn">heappush</span>(scoville, a + b * <span class="num">2</span>)</span>
+        cnt += <span class="num">1</span>
+    <span class="kw">return</span> cnt</pre>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">핵심: 최솟값 2개를 반복 추출해야 하므로 <strong>Min Heap</strong>이 필수!</div>
+            </div>
+
+            <!-- Problem 2: Overtime Fatigue -->
+            <div class="card">
+              <div class="card-title"><span class="dot emerald"></span>문제 2. 야근 피로도 최소화 (∑ w²) — Max Heap</div>
+              <div class="callout emerald" style="padding:8px 12px; font-size:12.4px;">
+                <strong>그리디 전략:</strong> 매 시간 <strong>가장 큰 작업량에서 1 감소</strong>! (<code class="inline">sort()</code> 반복 <code class="inline">O(N·M log M)</code> → Max Heap <strong><code class="inline">O(N log M)</code></strong>)<br/>
+                예제: <code class="inline">works=[3,3,4], N=4</code> → <code class="inline">[2,2,2]</code> → 피로도 <code class="inline">2²+2²+2² = 12</code>
+              </div>
+              <div class="code-box flex-1">
+                <div class="code-head">
+                  <span>overtime_fatigue(N, works)</span>
+                  <span class="code-lang">O(N log M)</span>
+                </div>
+                <pre class="code" style="font-size:11.8px;"><span class="kw">import</span> heapq
+
+<span class="kw">def</span> <span class="fn">overtime_fatigue</span>(N, works):
+    <span class="kw">if</span> <span class="fn">sum</span>(works) &lt;= N: <span class="kw">return</span> <span class="num">0</span>
+    max_h = [-w <span class="kw">for</span> w <span class="kw">in</span> works]
+    heapq.<span class="fn">heapify</span>(max_h)          <span class="cm"># 음수로 최대 힙 구성</span>
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(N):
+<span class="hl-line">        w = -heapq.<span class="fn">heappop</span>(max_h) <span class="cm"># 최댓값 추출</span></span>
+<span class="hl-line">        heapq.<span class="fn">heappush</span>(max_h, -(w - <span class="num">1</span>))</span>
+    <span class="kw">return</span> <span class="fn">sum</span>(w * w <span class="kw">for</span> w <span class="kw">in</span> max_h)</pre>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">핵심: 큰 수를 줄일수록 제곱(<code class="inline">w² - (w-1)² = 2w-1</code>) 감소폭이 최대!</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙</span>
+          <span>9 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 10: 핵심 요약 & 기말 출제 포인트 ================= -->
+      <section class="slide" data-title="Part 2 핵심 요약 &amp; 기말 출제 포인트">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">SUMMARY</span> Final Exam Checklist</div>
+            <h2 class="slide-title">Part 2 핵심 요약 &amp; 기말 출제 포인트</h2>
+          </div>
+          <div class="slide-ref">통합본 p.33~61, 95~97</div>
+        </div>
+        <div class="slide-body">
+          <!-- 5 Complexity Metric Cards -->
+          <div class="grid-5" style="flex-shrink:0;">
+            <div class="metric-card">
+              <div class="metric-label">힙 삽입 (Up-Heap)</div>
+              <div class="metric-val">O(log n)</div>
+              <div class="metric-sub">말단 추가 → 상향 교환</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">힙 삭제 (Down-Heap)</div>
+              <div class="metric-val">O(log n)</div>
+              <div class="metric-sub">루트 제거 → 말단 하향</div>
+            </div>
+            <div class="metric-card" style="border-color:var(--emerald-border); background:rgba(16,185,129,0.1);">
+              <div class="metric-label" style="color:#6ee7b7;">makeHeap (Heapify)</div>
+              <div class="metric-val" style="color:#34d399;">O(n)</div>
+              <div class="metric-sub">n//2 → 1 역순 Down</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">heappush × n 반복</div>
+              <div class="metric-val" style="color:#fbbf24;">O(n log n)</div>
+              <div class="metric-sub">Heapify보다 느림</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">힙 정렬 (Heap Sort)</div>
+              <div class="metric-val">O(n log n)</div>
+              <div class="metric-sub">상위 K개 추출 최적</div>
+            </div>
+          </div>
+
+          <!-- 4 Final Exam Checklists -->
+          <div class="checklist-grid flex-1">
+            <div class="check-card">
+              <div class="check-num">1</div>
+              <div>
+                <div class="check-title">1-based vs 0-based 부모/자식 인덱스 공식 구분</div>
+                <div class="check-desc"><strong>1-based:</strong> 좌 <code class="inline">2i</code>, 우 <code class="inline">2i+1</code>, 부모 <code class="inline">i//2</code> (인덱스 0 비움).<br/><strong>0-based (<code class="inline">heapq</code>):</strong> 좌 <code class="inline">2i+1</code>, 우 <code class="inline">2i+2</code>, 부모 <code class="inline">(i-1)//2</code>. 문제 조건의 시작 인덱스를 반드시 확인!</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">2</div>
+              <div>
+                <div class="check-title">삭제 시 두 자식 중 더 큰(최대힙)/작은(최소힙) 자식 선택</div>
+                <div class="check-desc">루트 삭제 후 말단 노드를 루트에 올린 뒤, <strong>반드시 두 자식끼리 먼저 비교</strong>하여 최대 힙은 더 큰 자식, 최소 힙은 더 작은 자식과 교환해야 힙 성질이 깨지지 않습니다.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">3</div>
+              <div>
+                <div class="check-title"><code class="inline">makeHeap</code>이 <code class="inline">n//2</code>부터 <code class="inline">1</code>까지 역순인 이유 &amp; <code class="inline">O(n)</code></div>
+                <div class="check-desc">인덱스 <code class="inline">n//2 + 1 ~ n</code>은 모두 리프 노드이므로 이미 힙입니다. 마지막 내부 노드(<code class="inline">n//2</code>)부터 거슬러 올라가며 <code class="inline">_heapDown</code>을 적용하면 전체 비용이 <strong>선형 시간 <code class="inline">O(n)</code></strong>이 됩니다.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">4</div>
+              <div>
+                <div class="check-title">Python <code class="inline">heapq</code>로 Max Heap 구현하는 음수 트릭</div>
+                <div class="check-desc"><code class="inline">heapq</code>는 Min Heap 전용이므로, 최대 힙이 필요하면 <code class="inline">heappush(h, -x)</code>로 부호를 반전해 넣고 꺼낼 때 <code class="inline">-heappop(h)</code>로 복원합니다. (야근 피로도 문제 핵심!)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 2. 우선순위 큐 &amp; 이진 힙 — 기말고사 화이팅!</span>
+          <span>10 / 10</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Bottom Controls -->
+  <nav class="bottom-controls" aria-label="슬라이드 이동 컨트롤">
+    <button class="ctrl-btn" id="prevBtn">← 이전</button>
+    <span class="slide-counter" id="slideCounter">01 / 10</span>
+    <button class="ctrl-btn" id="nextBtn">다음 →</button>
+    <span class="key-hint">← → 이동 · M 목차 · F 전체화면</span>
+  </nav>
+
+  <script>
+    /* ============================================================
+       1. PRESENTATION ENGINE
+       ============================================================ */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    const stageFrame = document.getElementById('stageFrame');
+    const progressFill = document.getElementById('progressFill');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const tocDrawer = document.getElementById('tocDrawer');
+    const tocBackdrop = document.getElementById('tocBackdrop');
+    const tocList = document.getElementById('tocList');
+    const tocToggleBtn = document.getElementById('tocToggleBtn');
+    const tocCloseBtn = document.getElementById('tocCloseBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    function scaleStage() {
+      const padX = document.body.classList.contains('is-fullscreen') ? 16 : 40;
+      const padY = document.body.classList.contains('is-fullscreen') ? 16 : 104;
+      const availW = Math.max(320, window.innerWidth - padX);
+      const availH = Math.max(240, window.innerHeight - padY);
+      const scale = Math.min(availW / 1280, availH / 720, 1.35);
+      stageFrame.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', scaleStage);
+    scaleStage();
+
+    slides.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'toc-item';
+      const title = s.dataset.title || `Slide ${idx + 1}`;
+      btn.innerHTML = `<span class="toc-num">${String(idx + 1).padStart(2, '0')}</span><span>${title}</span>`;
+      btn.addEventListener('click', () => { goToSlide(idx); closeToc(); });
+      tocList.appendChild(btn);
+    });
+
+    function goToSlide(idx) {
+      const next = Math.max(0, Math.min(totalSlides - 1, idx));
+      slides[currentSlide].classList.remove('active');
+      currentSlide = next;
+      slides[currentSlide].classList.add('active');
+
+      progressFill.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+      slideCounter.textContent = `${String(currentSlide + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === totalSlides - 1;
+
+      Array.from(tocList.children).forEach((el, i) => el.classList.toggle('active', i === currentSlide));
+      if (currentSlide !== 6) stopHeapAnim();
+    }
+
+    function openToc() { tocDrawer.classList.add('open'); tocBackdrop.classList.add('open'); tocToggleBtn.classList.add('active'); }
+    function closeToc() { tocDrawer.classList.remove('open'); tocBackdrop.classList.remove('open'); tocToggleBtn.classList.remove('active'); }
+    tocToggleBtn.addEventListener('click', () => tocDrawer.classList.contains('open') ? closeToc() : openToc());
+    tocCloseBtn.addEventListener('click', closeToc);
+    tocBackdrop.addEventListener('click', closeToc);
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+      scaleStage();
+    });
+
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); goToSlide(currentSlide + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToSlide(currentSlide - 1); }
+      else if (e.key === 'Home') goToSlide(0);
+      else if (e.key === 'End') goToSlide(totalSlides - 1);
+      else if (e.key === 'm' || e.key === 'M') tocDrawer.classList.contains('open') ? closeToc() : openToc();
+      else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape') closeToc();
+    });
+
+    goToSlide(0);
+
+    /* ============================================================
+       2. SLIDE 7: INTERACTIVE MAX / MIN HEAP SIMULATOR (1-based)
+       ============================================================ */
+    const DEFAULT_HEAP = [90, 75, 80, 60, 55, 70, 65, 45, 30];
+    let heapMode = 'max'; // 'max' | 'min'
+    let heapData = [null, ...DEFAULT_HEAP]; // 1-based array
+    let heapFrames = [];
+    let heapFrameIdx = 0;
+    var heapAnimTimer = null;
+
+    const heapSvg = document.getElementById('heapSvg');
+    const heapArrayBar = document.getElementById('heapArrayBar');
+    const heapLog = document.getElementById('heapLog');
+    const heapSizeTag = document.getElementById('heapSizeTag');
+    const heapInput = document.getElementById('heapInput');
+    const heapInsertBtn = document.getElementById('heapInsertBtn');
+    const heapDeleteBtn = document.getElementById('heapDeleteBtn');
+    const heapPresetBtn = document.getElementById('heapPresetBtn');
+    const heapRandomBtn = document.getElementById('heapRandomBtn');
+    const heapPrevStepBtn = document.getElementById('heapPrevStepBtn');
+    const heapNextStepBtn = document.getElementById('heapNextStepBtn');
+    const heapStepCounter = document.getElementById('heapStepCounter');
+
+    function better(a, b) {
+      return heapMode === 'max' ? a > b : a < b;
+    }
+
+    function stopHeapAnim() {
+      if (heapAnimTimer) {
+        clearInterval(heapAnimTimer);
+        heapAnimTimer = null;
+      }
+    }
+
+    // Coordinates for 1-based complete binary tree up to 15 nodes (4 levels) in 1180x315 viewBox
+    function getNodePos(i) {
+      const level = Math.floor(Math.log2(i)); // 0..3
+      const posInLevel = i - Math.pow(2, level);
+      const countInLevel = Math.pow(2, level);
+      const x = ((posInLevel + 0.5) / countInLevel) * 1100 + 40;
+      const y = 44 + level * 76;
+      return { x, y };
+    }
+
+    function renderHeapFrame() {
+      const frame = heapFrames[heapFrameIdx];
+      if (!frame) return;
+      const arr = frame.arr;
+      const n = arr.length - 1;
+      const cmp = frame.compare || [];
+      const swp = frame.swap || [];
+
+      heapLog.textContent = frame.msg;
+      heapSizeTag.textContent = `n = ${n} / 15`;
+      heapStepCounter.textContent = `${heapFrameIdx} / ${heapFrames.length - 1}`;
+      heapPrevStepBtn.disabled = heapFrameIdx <= 0;
+      heapNextStepBtn.disabled = heapFrameIdx >= heapFrames.length - 1;
+
+      // Render SVG Tree
+      if (n === 0) {
+        heapSvg.innerHTML = `<text x="590" y="160" text-anchor="middle" fill="#64748b" font-size="16" font-weight="700">힙이 비어 있습니다. 숫자를 입력하고 [삽입]을 눌러보세요.</text>`;
+      } else {
+        let svg = '';
+        // Edges
+        for (let i = 2; i <= n; i++) {
+          const p = Math.floor(i / 2);
+          const posP = getNodePos(p);
+          const posC = getNodePos(i);
+          const isSwpEdge = swp.includes(p) && swp.includes(i);
+          const isCmpEdge = cmp.includes(p) && cmp.includes(i);
+          const stroke = isSwpEdge ? '#2dd4bf' : (isCmpEdge ? '#fbbf24' : '#334155');
+          const sw = (isSwpEdge || isCmpEdge) ? 3.5 : 2.3;
+          svg += `<line x1="${posP.x}" y1="${posP.y}" x2="${posC.x}" y2="${posC.y}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>`;
+        }
+        // Nodes
+        for (let i = 1; i <= n; i++) {
+          const { x, y } = getNodePos(i);
+          const isSwp = swp.includes(i);
+          const isCmp = cmp.includes(i);
+          let fill = i === 1 ? '#0f3a40' : '#12222b';
+          let stroke = i === 1 ? '#14b8a6' : '#475569';
+          let textFill = '#f8fafc';
+          let sw = 2.4;
+
+          if (isSwp) {
+            fill = '#14b8a6'; stroke = '#99f6e4'; textFill = '#042f2e'; sw = 3.2;
+            svg += `<circle cx="${x}" cy="${y}" r="29" fill="none" stroke="#2dd4bf" stroke-width="2" opacity="0.55"/>`;
+          } else if (isCmp) {
+            fill = '#d97706'; stroke = '#fde68a'; textFill = '#fffbeb'; sw = 3;
+          }
+
+          svg += `<circle cx="${x}" cy="${y}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+          svg += `<text x="${x}" y="${y + 6}" text-anchor="middle" fill="${textFill}" font-size="15.5" font-weight="800" class="mono">${arr[i]}</text>`;
+          svg += `<text x="${x + 22}" y="${y - 16}" fill="${isSwp ? '#5eead4' : (isCmp ? '#fbbf24' : '#64748b')}" font-size="11" font-weight="700" class="mono">[${i}]</text>`;
+        }
+        heapSvg.innerHTML = svg;
+      }
+
+      // Render 1-based Array View
+      let cells = `<div class="arr-cell dummy"><div class="arr-idx">0</div><div class="arr-val" style="font-size:11px; color:#64748b;">None</div></div>`;
+      for (let i = 1; i <= n; i++) {
+        const cls = swp.includes(i) ? 'swap' : (cmp.includes(i) ? 'compare' : '');
+        cells += `<div class="arr-cell ${cls}"><div class="arr-idx">${i}</div><div class="arr-val">${arr[i]}</div></div>`;
+      }
+      heapArrayBar.innerHTML = cells;
+    }
+
+    function playHeapFrames(frames) {
+      stopHeapAnim();
+      heapFrames = frames;
+      heapFrameIdx = 0;
+      renderHeapFrame();
+      if (frames.length > 1) {
+        heapAnimTimer = setInterval(() => {
+          if (heapFrameIdx < heapFrames.length - 1) {
+            heapFrameIdx++;
+            renderHeapFrame();
+          } else {
+            stopHeapAnim();
+          }
+        }, 700);
+      }
+    }
+
+    function runHeapifyOn(rawArr, titlePrefix) {
+      const a = [null, ...rawArr];
+      const n = a.length - 1;
+      const frames = [{
+        arr: [...a], compare: [], swap: [],
+        msg: `${titlePrefix} (${heapMode === 'max' ? 'Max' : 'Min'} Heap) — Bottom-up makeHeap 시작 (i = ${Math.floor(n/2)} → 1)`
+      }];
+
+      for (let start = Math.floor(n / 2); start >= 1; start--) {
+        let p = start;
+        while (2 * p <= n) {
+          let c = 2 * p;
+          if (c + 1 <= n && better(a[c + 1], a[c])) c = c + 1;
+          frames.push({
+            arr: [...a], compare: [p, c], swap: [],
+            msg: `heapDown(${start}): 부모 [${p}]=${a[p]} vs 선택 자식 [${c}]=${a[c]} 비교`
+          });
+          if (better(a[c], a[p])) {
+            [a[p], a[c]] = [a[c], a[p]];
+            frames.push({
+              arr: [...a], compare: [], swap: [p, c],
+              msg: `교환! [${p}] ↔ [${c}] (${a[p]} ↔ ${a[c]})`
+            });
+            p = c;
+          } else {
+            break;
+          }
+        }
+      }
+      frames.push({
+        arr: [...a], compare: [], swap: [],
+        msg: `✅ ${heapMode === 'max' ? 'Max' : 'Min'} Heap 구성 완료! (루트 = ${a[1]})`
+      });
+      heapData = a;
+      playHeapFrames(frames);
+    }
+
+    // Insert Operation
+    function doHeapInsert() {
+      const val = parseInt(heapInput.value, 10);
+      if (Number.isNaN(val)) return;
+      if (heapData.length - 1 >= 15) {
+        heapLog.textContent = '⚠️ 시각화를 위해 최대 15개 노드까지만 삽입할 수 있습니다. 루트를 삭제 후 시도하세요.';
+        return;
+      }
+      const a = [...heapData];
+      a.push(val);
+      let i = a.length - 1;
+      const frames = [{
+        arr: [...a], compare: [], swap: [i],
+        msg: `① 말단 인덱스 [${i}]에 새 값 ${val} 삽입! (Up-Heap 시작)`
+      }];
+
+      while (i > 1) {
+        const p = Math.floor(i / 2);
+        frames.push({
+          arr: [...a], compare: [i, p], swap: [],
+          msg: `비교: 현재 [${i}]=${a[i]} vs 부모 [${p}]=${a[p]}`
+        });
+        if (better(a[i], a[p])) {
+          [a[i], a[p]] = [a[p], a[i]];
+          frames.push({
+            arr: [...a], compare: [], swap: [i, p],
+            msg: `교환! [${i}] ↔ [${p}] (${a[p]}가 위로 이동)`
+          });
+          i = p;
+        } else {
+          frames.push({
+            arr: [...a], compare: [i, p], swap: [],
+            msg: `✅ 힙 성질 만족! 삽입(${val}) 완료.`
+          });
+          break;
+        }
+      }
+      if (i === 1) {
+        frames.push({
+          arr: [...a], compare: [], swap: [1],
+          msg: `✅ 루트([1]) 도달! 삽입(${val}) 완료.`
+        });
+      }
+      heapData = a;
+      // Suggest a new random input for quick testing
+      heapInput.value = Math.floor(Math.random() * 88) + 10;
+      playHeapFrames(frames);
+    }
+
+    // Delete Operation
+    function doHeapDelete() {
+      const n = heapData.length - 1;
+      if (n === 0) return;
+      const a = [...heapData];
+      const removed = a[1];
+      if (n === 1) {
+        heapData = [null];
+        playHeapFrames([{
+          arr: [null], compare: [], swap: [],
+          msg: `루트 ${removed} 삭제 완료! 힙이 비었습니다.`
+        }]);
+        return;
+      }
+
+      const last = a.pop();
+      a[1] = last;
+      const newN = a.length - 1;
+      const frames = [{
+        arr: [...a], compare: [], swap: [1],
+        msg: `① 루트 ${removed} 삭제 → 마지막 노드 ${last}를 루트([1])로 이동! (Down-Heap 시작)`
+      }];
+
+      let p = 1;
+      while (2 * p <= newN) {
+        let c = 2 * p;
+        const hasRight = c + 1 <= newN;
+        if (hasRight && better(a[c + 1], a[c])) c = c + 1;
+        frames.push({
+          arr: [...a], compare: hasRight ? [p, 2 * p, 2 * p + 1] : [p, c], swap: [],
+          msg: hasRight
+            ? `자식 비교: [${2*p}]=${a[2*p]} vs [${2*p+1}]=${a[2*p+1]} → ${heapMode==='max'?'큰':'작은'} 자식 [${c}]=${a[c]} 선택`
+            : `유일한 왼쪽 자식 [${c}]=${a[c]}와 부모 [${p}]=${a[p]} 비교`
+        });
+        if (better(a[c], a[p])) {
+          [a[p], a[c]] = [a[c], a[p]];
+          frames.push({
+            arr: [...a], compare: [], swap: [p, c],
+            msg: `교환! [${p}] ↔ [${c}] (${a[p]} 승격, ${a[c]} 하강)`
+          });
+          p = c;
+        } else {
+          break;
+        }
+      }
+      frames.push({
+        arr: [...a], compare: [], swap: [],
+        msg: `✅ 루트 ${removed} 삭제 및 힙 복원 완료! (새 루트 = ${a[1]})`
+      });
+      heapData = a;
+      playHeapFrames(frames);
+    }
+
+    // Mode Toggle
+    document.querySelectorAll('#heapModeBtns .sim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.mode;
+        if (nextMode === heapMode) return;
+        document.querySelectorAll('#heapModeBtns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        heapMode = nextMode;
+        if (heapData.length > 1) {
+          runHeapifyOn(heapData.slice(1), '모드 전환');
+        }
+      });
+    });
+
+    heapInsertBtn.addEventListener('click', doHeapInsert);
+    heapInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doHeapInsert(); });
+    heapDeleteBtn.addEventListener('click', doHeapDelete);
+    heapPresetBtn.addEventListener('click', () => {
+      if (heapMode === 'max') {
+        heapData = [null, ...DEFAULT_HEAP];
+        playHeapFrames([{
+          arr: [...heapData], compare: [], swap: [],
+          msg: `초기 예제 Max Heap [${DEFAULT_HEAP.join(', ')}] 로드 완료!`
+        }]);
+      } else {
+        runHeapifyOn(DEFAULT_HEAP, '초기 예제');
+      }
+    });
+    heapRandomBtn.addEventListener('click', () => {
+      const rand = Array.from({ length: 9 }, () => Math.floor(Math.random() * 89) + 10);
+      runHeapifyOn(rand, `랜덤 배열 [${rand.join(', ')}]`);
+    });
+
+    heapPrevStepBtn.addEventListener('click', () => {
+      stopHeapAnim();
+      if (heapFrameIdx > 0) { heapFrameIdx--; renderHeapFrame(); }
+    });
+    heapNextStepBtn.addEventListener('click', () => {
+      stopHeapAnim();
+      if (heapFrameIdx < heapFrames.length - 1) { heapFrameIdx++; renderHeapFrame(); }
+    });
+
+    // Initial render
+    playHeapFrames([{
+      arr: [...heapData], compare: [], swap: [],
+      msg: `초기 예제 Max Heap [${DEFAULT_HEAP.join(', ')}] 로드됨. 삽입/삭제/랜덤 Heapify를 테스트해보세요!`
+    }]);
+  </script>
+</body>
+</html>

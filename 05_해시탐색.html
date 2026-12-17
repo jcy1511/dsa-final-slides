@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Part 5. 해시 탐색 (Hash Table &amp; Hashing) — 자료구조 기말 총정리</title>
+  <style>
+    :root {
+      --bg-viewport: #120b04;
+      --bg-slide: #160f06;
+      --bg-surface: #1e1509;
+      --bg-card: #261b0c;
+      --bg-card-alt: #302210;
+      --bg-code: #0f0a04;
+      --border: rgba(245, 158, 11, 0.18);
+      --border-strong: rgba(245, 158, 11, 0.34);
+
+      --text-main: #f8fafc;
+      --text-sub: #d6d3d1;
+      --text-muted: #a8a29e;
+
+      /* Part 5 Theme: Amber & Orange */
+      --accent: #f59e0b;
+      --accent-light: #fbbf24;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --accent-border: rgba(245, 158, 11, 0.42);
+
+      --orange: #f97316;
+      --orange-light: #fb923c;
+      --orange-soft: rgba(249, 115, 22, 0.15);
+      --orange-border: rgba(249, 115, 22, 0.42);
+
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #33200a 0%, var(--bg-viewport) 70%);
+      color: var(--text-main); font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .progress-track { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: rgba(168,162,158,0.16); z-index: 200; }
+    .progress-fill { height: 100%; width: 10%; background: linear-gradient(90deg, var(--accent), var(--orange)); transition: width 0.25s ease; }
+
+    .top-bar { position: fixed; top: 10px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 150; pointer-events: none; }
+    .top-bar-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      background: rgba(30, 21, 9, 0.88); border: 1px solid var(--border-strong); color: var(--text-sub);
+      font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer;
+      backdrop-filter: blur(8px); transition: all 0.18s ease; font-family: var(--font-sans);
+    }
+    .nav-pill:hover { background: rgba(48, 34, 16, 0.96); color: #fff; border-color: var(--accent-light); }
+    .nav-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-light); }
+
+    .app-shell { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 46px 20px 58px; }
+    body.is-fullscreen .app-shell { padding: 8px; }
+    body.is-fullscreen .top-bar { opacity: 0.25; transition: opacity 0.2s; }
+    body.is-fullscreen .top-bar:hover { opacity: 1; }
+
+    .stage-frame { position: relative; width: 1280px; height: 720px; transform-origin: center center; flex-shrink: 0; }
+    .slide {
+      position: absolute; inset: 0; width: 1280px; height: 720px;
+      background: var(--bg-slide); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: 0 28px 70px -15px rgba(0,0,0,0.8); overflow: hidden; display: none; flex-direction: column;
+    }
+    .slide.active { display: flex; animation: slideIn 0.22s ease-out; }
+    @keyframes slideIn { from { opacity: 0.4; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .slide-accent-line { height: 4px; width: 100%; background: linear-gradient(90deg, var(--accent) 0%, var(--orange) 100%); flex-shrink: 0; }
+    .slide-header {
+      padding: 15px 40px 11px; border-bottom: 1px solid var(--border);
+      background: rgba(30, 21, 9, 0.82); display: flex; align-items: flex-end; justify-content: space-between; flex-shrink: 0;
+    }
+    .slide-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--orange-light); margin-bottom: 4px; }
+    .kicker-badge { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-light); padding: 1px 8px; border-radius: 999px; font-size: 10.5px; }
+    .slide-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-main); line-height: 1.2; }
+    .slide-ref { font-size: 12px; font-weight: 600; color: var(--text-muted); background: rgba(48,34,16,0.78); border: 1px solid var(--border); padding: 5px 11px; border-radius: 8px; white-space: nowrap; }
+    .slide-body { flex: 1; padding: 16px 40px 13px; display: flex; flex-direction: column; gap: 13px; overflow: hidden; min-height: 0; }
+    .slide-footer {
+      height: 34px; padding: 0 40px; border-top: 1px solid var(--border);
+      background: rgba(30, 21, 9, 0.88); display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--text-muted); flex-shrink: 0;
+    }
+
+    .bottom-controls {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px; padding: 6px 14px;
+      background: rgba(30, 21, 9, 0.92); border: 1px solid var(--border-strong);
+      border-radius: 999px; backdrop-filter: blur(10px); z-index: 150;
+    }
+    .ctrl-btn {
+      background: rgba(48, 34, 16, 0.88); border: 1px solid var(--border); color: var(--text-main);
+      padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease; font-family: var(--font-sans);
+    }
+    .ctrl-btn:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #271502; }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .slide-counter { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--accent-light); min-width: 66px; text-align: center; }
+    .key-hint { font-size: 11px; color: var(--text-muted); border-left: 1px solid var(--border); padding-left: 10px; }
+
+    /* TOC Drawer */
+    .toc-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.6); backdrop-filter: blur(3px); z-index: 250; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toc-backdrop.open { opacity: 1; pointer-events: auto; }
+    .toc-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 345px; background: #1a1106;
+      border-right: 1px solid var(--border-strong); z-index: 260; transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.16,1,0.3,1); display: flex; flex-direction: column; padding: 20px 18px;
+    }
+    .toc-drawer.open { transform: translateX(0); }
+    .toc-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .toc-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .toc-close { background: transparent; border: 1px solid var(--border); color: var(--text-sub); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+    .toc-close:hover { background: var(--bg-card); color: #fff; }
+    .toc-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .toc-item {
+      display: flex; align-items: center; gap: 10px; padding: 8.5px 11px; border-radius: 9px;
+      background: transparent; border: 1px solid transparent; color: var(--text-sub);
+      text-align: left; cursor: pointer; font-family: var(--font-sans); font-size: 12.8px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .toc-item:hover { background: var(--bg-card); color: var(--text-main); }
+    .toc-item.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-light); }
+    .toc-num { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: rgba(168,162,158,0.14); color: var(--text-muted); }
+    .toc-item.active .toc-num { background: var(--accent); color: #271502; }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; min-height: 0; }
+    .flex-1 { flex: 1; min-height: 0; }
+    .col-stack { display: flex; flex-direction: column; gap: 11px; min-height: 0; }
+
+    /* Cards & Callouts */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0;
+    }
+    .card-title { font-size: 14.5px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .dot.orange { background: var(--orange); }
+    .dot.emerald { background: var(--emerald); }
+    .dot.cyan { background: var(--cyan); }
+    .dot.rose { background: var(--rose); }
+
+    .callout {
+      border-radius: 10px; padding: 9px 13px; font-size: 12.8px; line-height: 1.48;
+      border-left: 3.5px solid var(--accent); background: var(--accent-soft); color: var(--text-sub);
+    }
+    .callout strong { color: var(--text-main); }
+    .callout.orange { border-left-color: var(--orange); background: var(--orange-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout.danger { border-left-color: var(--rose); background: var(--rose-soft); }
+    .callout.cyan { border-left-color: var(--cyan); background: var(--cyan-soft); }
+
+    ul.bullet-list { list-style: none; display: flex; flex-direction: column; gap: 6.5px; font-size: 13px; line-height: 1.46; color: var(--text-sub); }
+    ul.bullet-list li { position: relative; padding-left: 16px; }
+    ul.bullet-list li::before { content: "▸"; position: absolute; left: 0; color: var(--accent-light); font-weight: 700; }
+    ul.bullet-list strong { color: var(--text-main); }
+
+    code.inline {
+      font-family: var(--font-mono); font-size: 0.9em;
+      background: rgba(245, 158, 11, 0.16); color: #fde68a;
+      padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    /* Tables */
+    table.styled-table { width: 100%; border-collapse: collapse; font-size: 12.7px; }
+    table.styled-table th { background: #33220d; color: var(--accent-light); font-weight: 700; text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--border-strong); }
+    table.styled-table td { padding: 7.5px 11px; border-bottom: 1px solid var(--border); color: var(--text-sub); vertical-align: middle; }
+    table.styled-table tr:last-child td { border-bottom: none; }
+
+    /* Cover */
+    .slide-cover {
+      background:
+        radial-gradient(circle at 82% 22%, rgba(249, 115, 22, 0.22), transparent 44%),
+        radial-gradient(circle at 18% 82%, rgba(245, 158, 11, 0.24), transparent 46%),
+        linear-gradient(135deg, #100903 0%, #241608 55%, #140c04 100%);
+      padding: 52px 60px; justify-content: space-between;
+    }
+    .cover-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 36px; align-items: center; flex: 1; }
+    .cover-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-light);
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-bottom: 20px;
+    }
+    .cover-title {
+      font-size: 44px; font-weight: 900; line-height: 1.16; letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 30%, #fde68a 72%, #fb923c 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 14px;
+    }
+    .cover-subtitle { font-size: 18px; color: var(--text-sub); font-weight: 500; margin-bottom: 26px; }
+    .badge-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kw-badge {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px;
+      background: rgba(38, 27, 12, 0.92); border: 1px solid var(--border-strong); color: #e2e8f0;
+    }
+    .kw-badge.amber { border-color: var(--accent-border); color: #fde68a; background: var(--accent-soft); }
+    .kw-badge.orange { border-color: var(--orange-border); color: #fdba74; background: var(--orange-soft); }
+
+    /* Interactive */
+    .sim-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 7px 12px; flex-shrink: 0;
+    }
+    .btn-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .sim-btn {
+      background: #332410; border: 1px solid var(--border-strong); color: var(--text-sub);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease; font-family: var(--font-sans);
+    }
+    .sim-btn:hover:not(:disabled) { border-color: var(--accent-light); color: #fff; background: #463115; }
+    .sim-btn.active { background: linear-gradient(135deg, var(--accent), var(--orange)); border-color: var(--accent-light); color: #271502; }
+    .sim-btn.insert-btn { background: var(--emerald-soft); border-color: rgba(16,185,129,0.45); color: #34d399; }
+    .sim-btn.insert-btn:hover { background: var(--emerald); color: #052e16; }
+    .sim-btn.search-btn { background: var(--cyan-soft); border-color: rgba(6,182,212,0.45); color: #67e8f9; }
+    .sim-btn.search-btn:hover { background: var(--cyan); color: #083344; }
+    .sim-btn.rehash-btn { background: var(--rose-soft); border-color: rgba(244,63,94,0.45); color: #fda4af; }
+    .sim-btn.rehash-btn:hover { background: var(--rose); color: #fff; }
+    .sim-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .sim-input {
+      width: 66px; padding: 5px 8px; border-radius: 8px;
+      background: #0f0a04; border: 1px solid var(--accent-border); color: #fff;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700; text-align: center; outline: none;
+    }
+    .sim-select {
+      padding: 5px 8px; border-radius: 8px;
+      background: #0f0a04; border: 1px solid var(--accent-border); color: #fde68a;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700; outline: none; cursor: pointer;
+    }
+
+    .svg-stage {
+      background: #0f0a04; border: 1px solid var(--border); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+    }
+    .step-log {
+      font-size: 12.6px; color: var(--text-main);
+      background: rgba(245, 158, 11, 0.12); border: 1px solid var(--accent-border);
+      border-radius: 9px; padding: 7px 12px; line-height: 1.42; min-height: 36px; display: flex; align-items: center;
+    }
+
+    .gauge-track { width: 150px; height: 10px; background: rgba(168,162,158,0.2); border-radius: 999px; overflow: hidden; }
+    .gauge-fill { height: 100%; width: 0%; background: #10b981; transition: width 0.25s ease, background 0.25s ease; }
+
+    .checklist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .check-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
+      padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .check-num {
+      width: 25px; height: 25px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--accent), var(--orange));
+      color: #271502; font-family: var(--font-mono); font-size: 12.5px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .check-title { font-size: 13.2px; font-weight: 800; color: var(--text-main); margin-bottom: 3px; }
+    .check-desc { font-size: 12px; line-height: 1.44; color: var(--text-sub); }
+
+    svg text { font-family: var(--font-sans); user-select: none; }
+    svg text.mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="top-bar">
+    <div class="top-bar-group">
+      <a href="index.html" class="nav-pill">← index.html</a>
+      <button class="nav-pill" id="tocToggleBtn">☰ 목차</button>
+    </div>
+    <div class="top-bar-group">
+      <button class="nav-pill" id="fullscreenBtn">⛶ 전체화면</button>
+    </div>
+  </div>
+
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+  <aside class="toc-drawer" id="tocDrawer" aria-label="슬라이드 목차">
+    <div class="toc-header">
+      <div class="toc-title">Part 5. 해시 탐색 (Hashing)</div>
+      <button class="toc-close" id="tocCloseBtn">✕</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </aside>
+
+  <main class="app-shell">
+    <div class="stage-frame" id="stageFrame">
+
+      <!-- ================= SLIDE 1: 표지 ================= -->
+      <section class="slide slide-cover active" data-title="표지 — Part 5. 해시 탐색 (Hashing)">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-tag">📒 자료구조 및 알고리즘 · 기말고사 총정리</div>
+            <h1 class="cover-title">Part 5.<br/>해시 탐색<br/>(Hash Table &amp; Hashing)</h1>
+            <p class="cover-subtitle">통합본 p.192~221 · 해시 함수 · 적재율 · Open Addressing vs Chaining · Rehashing</p>
+            <div class="badge-wrap">
+              <span class="kw-badge amber">O(1) Search</span>
+              <span class="kw-badge amber">Hash Function</span>
+              <span class="kw-badge">Load Factor α</span>
+              <span class="kw-badge orange">Open Addressing</span>
+              <span class="kw-badge orange">Linear / Quadratic / Double</span>
+              <span class="kw-badge amber">Rehashing</span>
+              <span class="kw-badge">Chaining</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; align-items:center;">
+            <svg viewBox="0 0 420 380" width="410" height="370">
+              <defs>
+                <marker id="arrCov" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+                </marker>
+              </defs>
+              <!-- Keys -->
+              <g font-family="var(--font-mono)" font-size="14" font-weight="800">
+                <rect x="18" y="45" width="76" height="36" rx="8" fill="#261b0c" stroke="#f59e0b"/><text x="56" y="68" text-anchor="middle" fill="#fde68a">Key: 8</text>
+                <rect x="18" y="135" width="76" height="36" rx="8" fill="#261b0c" stroke="#f59e0b"/><text x="56" y="158" text-anchor="middle" fill="#fde68a">Key: 1</text>
+                <rect x="18" y="225" width="76" height="36" rx="8" fill="#261b0c" stroke="#f97316"/><text x="56" y="248" text-anchor="middle" fill="#fdba74">Key: 9</text>
+                <rect x="18" y="305" width="76" height="36" rx="8" fill="#261b0c" stroke="#f59e0b"/><text x="56" y="328" text-anchor="middle" fill="#fde68a">Key: 6</text>
+              </g>
+              <!-- Hash Function Box -->
+              <rect x="135" y="128" width="110" height="120" rx="14" fill="rgba(245,158,11,0.18)" stroke="#f59e0b" stroke-width="2.2"/>
+              <text x="190" y="176" text-anchor="middle" fill="#fbbf24" font-size="16" font-weight="900" class="mono">h(k)</text>
+              <text x="190" y="200" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="700" class="mono">k mod 7</text>
+              <text x="190" y="224" text-anchor="middle" fill="#fb923c" font-size="11">평균 O(1)!</text>
+
+              <!-- Arrows to h(k) -->
+              <g stroke="#fbbf24" stroke-width="2" marker-end="url(#arrCov)">
+                <line x1="94" y1="63" x2="132" y2="152"/>
+                <line x1="94" y1="153" x2="132" y2="176"/>
+                <line x1="94" y1="243" x2="132" y2="205"/>
+                <line x1="94" y1="323" x2="132" y2="232"/>
+              </g>
+
+              <!-- Buckets -->
+              <g transform="translate(285, 32)" font-family="var(--font-mono)">
+                <rect x="0" y="0"   width="115" height="40" rx="7" fill="#1e1509" stroke="#475569"/><text x="18" y="25" fill="#94a3b8" font-size="12">[0]</text>
+                <rect x="0" y="46"  width="115" height="40" rx="7" fill="#3b250b" stroke="#f59e0b" stroke-width="2"/><text x="18" y="71" fill="#fbbf24" font-size="12">[1]</text><text x="72" y="71" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">8</text>
+                <rect x="0" y="92"  width="115" height="40" rx="7" fill="#3b1d0b" stroke="#f97316" stroke-width="2"/><text x="18" y="117" fill="#fb923c" font-size="12">[2]</text><text x="72" y="117" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">1 ⚡</text>
+                <rect x="0" y="138" width="115" height="40" rx="7" fill="#3b250b" stroke="#f59e0b" stroke-width="2"/><text x="18" y="163" fill="#fbbf24" font-size="12">[3]</text><text x="72" y="163" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">9</text>
+                <rect x="0" y="184" width="115" height="40" rx="7" fill="#1e1509" stroke="#475569"/><text x="18" y="209" fill="#94a3b8" font-size="12">[4]</text>
+                <rect x="0" y="230" width="115" height="40" rx="7" fill="#1e1509" stroke="#475569"/><text x="18" y="255" fill="#94a3b8" font-size="12">[5]</text>
+                <rect x="0" y="276" width="115" height="40" rx="7" fill="#3b250b" stroke="#f59e0b" stroke-width="2"/><text x="18" y="301" fill="#fbbf24" font-size="12">[6]</text><text x="72" y="301" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">6</text>
+              </g>
+              <g stroke="#fb923c" stroke-width="2" marker-end="url(#arrCov)">
+                <line x1="245" y1="168" x2="282" y2="98"/>
+                <line x1="245" y1="190" x2="282" y2="144"/>
+                <line x1="245" y1="215" x2="282" y2="328"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:16px; font-size:13px; color:var(--text-muted);">
+          <span>키보드 <code class="inline">←</code> <code class="inline">→</code> 로 슬라이드 이동 · <code class="inline">M</code> 목차 · <code class="inline">F</code> 전체화면</span>
+          <span style="color:var(--accent-light); font-weight:700;">10 Slides · Interactive Hash Collision &amp; Rehashing Simulator</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 2: 해시 탐색 원리 & 핵심 용어 ================= -->
+      <section class="slide" data-title="해시 탐색 원리 &amp; 핵심 용어">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">CONCEPT</span> Hashing Fundamentals</div>
+            <h2 class="slide-title">해시 탐색 원리 &amp; 핵심 용어</h2>
+          </div>
+          <div class="slide-ref">통합본 p.192 ~ 196</div>
+        </div>
+        <div class="slide-body">
+          <!-- Hashing Pipeline SVG -->
+          <div class="svg-stage" style="height:125px; flex-shrink:0; padding:8px;">
+            <svg viewBox="0 0 1160 105" width="100%" height="100%">
+              <defs>
+                <marker id="arrH" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+                </marker>
+              </defs>
+              <rect x="16" y="20" width="210" height="64" rx="11" fill="#261b0c" stroke="#f59e0b" stroke-width="1.8"/>
+              <text x="121" y="47" text-anchor="middle" fill="#fde68a" font-size="14.5" font-weight="800">검색키 (Search Key)</text>
+              <text x="121" y="68" text-anchor="middle" fill="#a8a29e" font-size="12" class="mono">"apple", 20261234</text>
+
+              <line x1="232" y1="52" x2="318" y2="52" stroke="#fbbf24" stroke-width="2.6" marker-end="url(#arrH)"/>
+
+              <rect x="325" y="20" width="220" height="64" rx="11" fill="rgba(245,158,11,0.18)" stroke="#fbbf24" stroke-width="2"/>
+              <text x="435" y="47" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="900">해시 함수 h(k)</text>
+              <text x="435" y="68" text-anchor="middle" fill="#fde68a" font-size="12" class="mono">산술 연산 → 정수 변환</text>
+
+              <line x1="551" y1="52" x2="637" y2="52" stroke="#fbbf24" stroke-width="2.6" marker-end="url(#arrH)"/>
+
+              <rect x="644" y="20" width="210" height="64" rx="11" fill="#261b0c" stroke="#f97316" stroke-width="1.8"/>
+              <text x="749" y="47" text-anchor="middle" fill="#fdba74" font-size="14.5" font-weight="800">해시 주소 (mod M)</text>
+              <text x="749" y="68" text-anchor="middle" fill="#a8a29e" font-size="12" class="mono">0 ~ M-1 범위 인덱스</text>
+
+              <line x1="860" y1="52" x2="936" y2="52" stroke="#fbbf24" stroke-width="2.6" marker-end="url(#arrH)"/>
+
+              <rect x="943" y="20" width="200" height="64" rx="11" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="2"/>
+              <text x="1043" y="47" text-anchor="middle" fill="#34d399" font-size="14.5" font-weight="800">해시 테이블 버킷</text>
+              <text x="1043" y="68" text-anchor="middle" fill="#6ee7b7" font-size="12" class="mono">Bucket / Slot 즉시 접근</text>
+            </svg>
+          </div>
+
+          <div class="grid-2 flex-1">
+            <div class="card">
+              <div class="card-title"><span class="dot emerald"></span>왜 해시 탐색인가? (장점 vs 단점)</div>
+              <ul class="bullet-list">
+                <li><strong>압도적 속도:</strong> 균형 탐색 트리(<code class="inline">O(log n)</code>)보다 빠른 <strong>평균 <code class="inline">O(1)</code></strong> 탐색·삽입·삭제!</li>
+                <li><strong>Map ADT의 대표 구현:</strong> Python <code class="inline">dict</code>, <code class="inline">set</code>, Java <code class="inline">HashMap</code>.</li>
+                <li><strong style="color:#fda4af;">단점 1 (순서 없음):</strong> 최댓값/최솟값 탐색, <strong>범위 탐색(Range Query)</strong>에 매우 비효율적.</li>
+                <li><strong style="color:#fda4af;">단점 2 (최악 성능):</strong> 충돌이 한 곳에 몰리면 최악 <strong><code class="inline">O(n)</code></strong>으로 저하!</li>
+              </ul>
+            </div>
+
+            <div class="card" style="border-color:var(--orange-border);">
+              <div class="card-title"><span class="dot rose"></span>핵심 용어 정리</div>
+              <ul class="bullet-list">
+                <li><strong>버킷(Bucket) &amp; 슬롯(Slot):</strong> 해시 테이블의 각 주소 단위(버킷)와 레코드 1개가 저장되는 공간(슬롯).</li>
+                <li><strong>충돌 (Collision):</strong> 서로 다른 두 키 <code class="inline">k₁ ≠ k₂</code>에 대해 <strong><code class="inline">h(k₁) == h(k₂)</code></strong>가 되는 현상!</li>
+                <li><strong>동의어 (Synonym):</strong> 충돌을 일으키는 서로 다른 키들의 집합.</li>
+                <li><strong>오버플로우 (Overflow):</strong> 충돌이 발생한 버킷에 더 이상 빈 슬롯이 없는 상태.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing)</span>
+          <span>2 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 3: 적재율 & 좋은 해시 함수의 조건 ================= -->
+      <section class="slide" data-title="적재율 (Load Factor, α) &amp; 좋은 해시 함수의 조건">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">METRICS</span> Load Factor &amp; Hash Function Quality</div>
+            <h2 class="slide-title">적재율 (Load Factor, α) &amp; 좋은 해시 함수의 조건</h2>
+          </div>
+          <div class="slide-ref">통합본 p.197 ~ 200</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Load Factor -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>적재율 (Load Factor, <code class="inline">α</code>)</div>
+              <div class="svg-stage" style="height:105px; padding:10px;">
+                <svg viewBox="0 0 460 85" width="100%" height="100%">
+                  <rect x="20" y="10" width="420" height="65" rx="12" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.8"/>
+                  <text x="230" y="40" text-anchor="middle" fill="#fbbf24" font-size="22" font-weight="900" class="mono">α = N / M</text>
+                  <text x="230" y="62" text-anchor="middle" fill="#d6d3d1" font-size="12.5">저장된 데이터 수 (N) ÷ 해시 테이블 크기 (M)</text>
+                </svg>
+              </div>
+              <ul class="bullet-list flex-1">
+                <li>적재율이 높아질수록 빈 칸이 줄어들어 <strong>충돌 확률 급증 → 탐색 성능 저하</strong>.</li>
+                <li><strong>Java <code class="inline">HashMap</code>:</strong> <code class="inline">α &gt; 0.75</code> 초과 시 테이블 크기 2배 확장(Rehashing).</li>
+                <li><strong>Python <code class="inline">dict</code>:</strong> <code class="inline">α ≈ 0.67 (2/3)</code> 초과 시 리사이징 수행!</li>
+                <li>Open Addressing에서는 항상 <code class="inline">α ≤ 1</code> (Chaining은 <code class="inline">α &gt; 1</code>도 가능).</li>
+              </ul>
+            </div>
+
+            <!-- Right: 3 Conditions of Good Hash Function -->
+            <div class="card">
+              <div class="card-title"><span class="dot emerald"></span>좋은 해시 함수의 3대 조건</div>
+              <div class="col-stack flex-1" style="justify-content:center;">
+                <div class="callout emerald">
+                  <strong>1. 충돌(Collision)이 적을 것</strong><br/>
+                  서로 다른 키들이 가급적 서로 다른 해시 주소를 갖도록 설계.
+                </div>
+                <div class="callout">
+                  <strong>2. 주소 영역 내에 고르게 분포(Uniform Distribution)할 것</strong><br/>
+                  특정 버킷에 키가 몰리지 않고 <code class="inline">0 ~ M-1</code> 전 영역에 균등하게 분산되어야 함.
+                </div>
+                <div class="callout orange">
+                  <strong>3. 계산이 쉽고 빠를 것 (<code class="inline">O(1)</code>)</strong><br/>
+                  해시 함수 계산 자체가 무거우면 해시 테이블의 <code class="inline">O(1)</code> 장점이 사라짐!
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing)</span>
+          <span>3 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 4: 해시 함수의 종류 ================= -->
+      <section class="slide" data-title="해시 함수의 종류 &amp; 문자열 호너 방법">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">HASH FUNCTIONS</span> Division · Multiplication · Horner</div>
+            <h2 class="slide-title">해시 함수의 종류 &amp; 문자열 키 (호너 방법)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.201 ~ 206</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3" style="flex-shrink:0;">
+            <div class="card" style="border-color:var(--accent-border);">
+              <div class="card-title"><span class="dot"></span>1. 제산 함수 (Division)</div>
+              <div style="font-family:var(--font-mono); font-size:14px; font-weight:800; color:#fbbf24;">h(k) = k mod M</div>
+              <div style="font-size:12.3px; color:var(--text-sub); line-height:1.45;">가장 보편적! 테이블 크기 <strong><code class="inline">M</code>은 소수(Prime)</strong>를 선택해야 특정 패턴의 키 편중을 방지합니다.</div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span class="dot orange"></span>2. 곱하기 함수 (Multiplication)</div>
+              <div style="font-family:var(--font-mono); font-size:12.5px; font-weight:800; color:#fdba74;">H(k) = ⌊M × (k·C mod 1)⌋</div>
+              <div style="font-size:12.3px; color:var(--text-sub); line-height:1.45;">크누스(Knuth) 상수 <code class="inline">C ≈ (√5-1)/2 ≈ 0.618</code> 사용. <code class="inline">M</code>이 소수가 아니어도 비교적 고르게 분포!</div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span class="dot cyan"></span>3. 폴딩 · 중간제곱 · 비트추출</div>
+              <ul class="bullet-list" style="font-size:12px; gap:4px;">
+                <li><strong>폴딩(Folding):</strong> 이동/경계 폴딩, XOR (<code class="inline">h ^ (h &gt;&gt; 16)</code>)</li>
+                <li><strong>중간제곱:</strong> 키를 제곱 후 중간 비트 추출</li>
+                <li><strong>비트 추출 / 숫자 분석:</strong> 편차 큰 자리 선택</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid-2 flex-1">
+            <!-- Horner's Rule -->
+            <div class="card">
+              <div class="card-title"><span class="dot emerald"></span>문자열 키 해싱 — 호너 방법 (Horner's Rule)</div>
+              <div class="callout emerald" style="font-size:12.4px;">
+                단순 아스키 합은 <code class="inline">"abc" == "cba"</code> 충돌 발생! → 위치 가중치(기수 <code class="inline">31</code>)를 곱하는 다항식 해시 사용.
+              </div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 520 140" width="100%" height="100%">
+                  <text x="20" y="30" fill="#a8a29e" font-size="12.5" font-weight="700">예: "abc" → a(97), b(98), c(99), 기수(base) = 31</text>
+                  <rect x="20" y="44" width="480" height="36" rx="8" fill="#1e1509" stroke="#475569"/>
+                  <text x="260" y="67" text-anchor="middle" fill="#d6d3d1" font-size="13.5" class="mono">일반식: 97×31² + 98×31¹ + 99×31⁰  (거듭제곱 부담)</text>
+                  <rect x="20" y="90" width="480" height="38" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="1.8"/>
+                  <text x="260" y="114" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="800" class="mono">호너 방법: ((97 × 31 + 98) × 31 + 99)</text>
+                </svg>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">곱셈 횟수를 <code class="inline">O(L²)</code> → <strong><code class="inline">O(L)</code></strong>로 대폭 감소! (문자 길이 <code class="inline">L</code>)</div>
+            </div>
+
+            <!-- Cryptographic Hash Note -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>참고: 보안 해시 함수 (Python <code class="inline">hashlib</code>)</div>
+              <ul class="bullet-list flex-1">
+                <li><strong>MD5 / SHA-256 / SHA-384 / BLAKE2b:</strong> 일방향성(역산 불가)과 충돌 저항성을 갖춘 암호학적 해시.</li>
+                <li>무결성 검증, 비밀번호 저장, 디지털 서명 등에 활용.</li>
+                <li>자료구조 해시 테이블은 <strong>속도(<code class="inline">O(1)</code>)</strong>가 최우선, 보안 해시는 <strong>안전성</strong>이 최우선!</li>
+              </ul>
+              <div class="callout" style="font-size:12.2px;">
+                <strong>Python 팁:</strong> 내장 <code class="inline">hash(obj)</code>는 불변 객체(<code class="inline">int, str, tuple</code>)에만 사용 가능! (<code class="inline">list</code>는 가변이라 <code class="inline">dict</code> 키 불가)
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing)</span>
+          <span>4 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 5: Open Addressing vs Closed Addressing ================= -->
+      <section class="slide" data-title="충돌 해결책 개요: Open Addressing vs Closed Addressing">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">COLLISION</span> Open Addressing vs Chaining</div>
+            <h2 class="slide-title">충돌 해결책 개요: Open Addressing vs Closed Addressing</h2>
+          </div>
+          <div class="slide-ref">통합본 p.207 ~ 209</div>
+        </div>
+        <div class="slide-body">
+          <div class="callout danger" style="flex-shrink:0;">
+            <strong>🚨 시험 최빈출 용어 함정! (이름이 서로 반대!)</strong><br/>
+            • <strong>개방 주소법 (Open Addressing) = 폐쇄 해싱 (Closed Hashing)</strong>: 테이블 <em>내부</em>의 다른 빈 칸을 찾아 저장 (버킷:슬롯 = 1:1) · Python <code class="inline">dict</code><br/>
+            • <strong>폐쇄 주소법 (Closed Addressing) = 개방 해싱 (Open Hashing)</strong>: 해당 버킷에 <em>외부</em> 연결리스트로 매달아 저장 (버킷:슬롯 = 1:N) · <strong>체이닝(Chaining)</strong>
+          </div>
+
+          <div class="grid-2 flex-1">
+            <!-- Open Addressing SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>Open Addressing (개방 주소법 = 폐쇄 해싱)</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 500 250" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrOa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/>
+                    </marker>
+                  </defs>
+                  <text x="250" y="24" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="800">충돌 시 배열 내부의 다른 빈 슬롯을 탐사(Probing)</text>
+                  <!-- Probing Arc -->
+                  <path d="M 140 108 Q 178 52 216 108" fill="none" stroke="#f97316" stroke-width="2.5" marker-end="url(#arrOa)"/>
+                  <text x="178" y="68" text-anchor="middle" fill="#fdba74" font-size="11.5" font-weight="800">충돌! +1 이동</text>
+
+                  <g transform="translate(26, 112)" font-family="var(--font-mono)">
+                    <rect x="0"   y="0" width="72" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="36"  y="20" text-anchor="middle" fill="#94a3b8" font-size="11">[0]</text>
+                    <rect x="76"  y="0" width="72" height="58" rx="8" fill="#3b250b" stroke="#f59e0b" stroke-width="2"/><text x="112" y="20" text-anchor="middle" fill="#fbbf24" font-size="11">[1]</text><text x="112" y="45" text-anchor="middle" fill="#fff" font-size="16" font-weight="900">8</text>
+                    <rect x="152" y="0" width="72" height="58" rx="8" fill="#431d0b" stroke="#f97316" stroke-width="2.4"/><text x="188" y="20" text-anchor="middle" fill="#fdba74" font-size="11">[2]</text><text x="188" y="45" text-anchor="middle" fill="#fff" font-size="16" font-weight="900">1</text>
+                    <rect x="228" y="0" width="72" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="264" y="20" text-anchor="middle" fill="#94a3b8" font-size="11">[3]</text>
+                    <rect x="304" y="0" width="72" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="340" y="20" text-anchor="middle" fill="#94a3b8" font-size="11">[4]</text>
+                    <rect x="380" y="0" width="72" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="416" y="20" text-anchor="middle" fill="#94a3b8" font-size="11">[5]</text>
+                  </g>
+                  <text x="250" y="218" text-anchor="middle" fill="#d6d3d1" font-size="12.5">종류: 선형 조사 · 이차 조사 · 이중 해싱 (배열 크기 M이 최대 저장량)</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Chaining SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot cyan"></span>Closed Addressing (폐쇄 주소법 = 개방 해싱 · Chaining)</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 500 250" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrCh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                    </marker>
+                  </defs>
+                  <text x="250" y="24" text-anchor="middle" fill="#67e8f9" font-size="13" font-weight="800">충돌 시 해당 버킷에 연결리스트 노드를 추가 (Chaining)</text>
+                  <g transform="translate(46, 46)" font-family="var(--font-mono)">
+                    <!-- [0] -->
+                    <rect x="0" y="0" width="58" height="34" rx="6" fill="#1e1509" stroke="#475569"/><text x="29" y="22" text-anchor="middle" fill="#94a3b8" font-size="12">[0]</text>
+                    <text x="86" y="22" fill="#64748b" font-size="12">None</text>
+                    <!-- [1] -> 8 -> 1 -->
+                    <rect x="0" y="44" width="58" height="34" rx="6" fill="#122b36" stroke="#06b6d4" stroke-width="2"/><text x="29" y="66" text-anchor="middle" fill="#67e8f9" font-size="12">[1]</text>
+                    <line x1="58" y1="61" x2="108" y2="61" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh)"/>
+                    <rect x="114" y="44" width="68" height="34" rx="7" fill="#261b0c" stroke="#06b6d4" stroke-width="1.8"/><text x="148" y="66" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">8</text>
+                    <line x1="182" y1="61" x2="232" y2="61" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh)"/>
+                    <rect x="238" y="44" width="68" height="34" rx="7" fill="#261b0c" stroke="#fbbf24" stroke-width="1.8"/><text x="272" y="66" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800">1</text>
+                    <line x1="306" y1="61" x2="345" y2="61" stroke="#64748b" stroke-width="1.8"/>
+                    <text x="355" y="66" fill="#64748b" font-size="12">None</text>
+                    <!-- [2] -> 9 -->
+                    <rect x="0" y="88" width="58" height="34" rx="6" fill="#122b36" stroke="#06b6d4" stroke-width="2"/><text x="29" y="110" text-anchor="middle" fill="#67e8f9" font-size="12">[2]</text>
+                    <line x1="58" y1="105" x2="108" y2="105" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh)"/>
+                    <rect x="114" y="88" width="68" height="34" rx="7" fill="#261b0c" stroke="#06b6d4" stroke-width="1.8"/><text x="148" y="110" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">9</text>
+                    <!-- [6] -> 6 -> 13 -->
+                    <rect x="0" y="132" width="58" height="34" rx="6" fill="#122b36" stroke="#06b6d4" stroke-width="2"/><text x="29" y="154" text-anchor="middle" fill="#67e8f9" font-size="12">[6]</text>
+                    <line x1="58" y1="149" x2="108" y2="149" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh)"/>
+                    <rect x="114" y="132" width="68" height="34" rx="7" fill="#261b0c" stroke="#06b6d4" stroke-width="1.8"/><text x="148" y="154" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">6</text>
+                    <line x1="182" y1="149" x2="232" y2="149" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh)"/>
+                    <rect x="238" y="132" width="68" height="34" rx="7" fill="#261b0c" stroke="#fbbf24" stroke-width="1.8"/><text x="272" y="154" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800">13</text>
+                  </g>
+                  <text x="250" y="232" text-anchor="middle" fill="#d6d3d1" font-size="12.5">군집화 없음 · 테이블 크기 M보다 많은 데이터 저장 가능!</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing)</span>
+          <span>5 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 6: Open Addressing 3가지 탐사법 ================= -->
+      <section class="slide" data-title="Open Addressing 3가지 탐사법 (M=7 예제)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">PROBING</span> Linear · Quadratic · Double Hashing</div>
+            <h2 class="slide-title">Open Addressing 3가지 탐사법 (강의 예제: M=7, <code class="inline">8, 1, 9, 6, 13</code>)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.210 ~ 214</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3" style="flex-shrink:0;">
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>1) 선형 조사 (Linear Probing)</div>
+              <div style="font-family:var(--font-mono); font-size:13px; color:#fbbf24; font-weight:800;">hᵢ(k) = (h(k) + i) mod M</div>
+              <ul class="bullet-list" style="font-size:12px;">
+                <li>충돌 시 바로 옆 칸(<code class="inline">+1, +2, +3...</code>) 순차 탐사.</li>
+                <li><strong style="color:#fda4af;">단점: 1차 군집화(Clustering)</strong> 발생!</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span class="dot orange"></span>2) 이차 조사 (Quadratic Probing)</div>
+              <div style="font-family:var(--font-mono); font-size:13px; color:#fdba74; font-weight:800;">hᵢ(k) = (h(k) + i²) mod M</div>
+              <ul class="bullet-list" style="font-size:12px;">
+                <li>충돌 시 제곱 간격(<code class="inline">+1, +4, +9...</code>) 점프.</li>
+                <li>1차 군집 완화, 단 빈 칸이 있어도 순환해 못 찾을 수 있음.</li>
+              </ul>
+            </div>
+
+            <div class="card" style="border-color:rgba(16,185,129,0.45);">
+              <div class="card-title"><span class="dot emerald"></span>3) 이중 해싱 (Double Hashing)</div>
+              <div style="font-family:var(--font-mono); font-size:12.5px; color:#34d399; font-weight:800;">hᵢ(k) = (h(k) + i·g(k)) mod M</div>
+              <ul class="bullet-list" style="font-size:12px;">
+                <li>2차 함수 <code class="inline">g(k) = 5 - (k mod 5)</code> (<strong>절대 0 금지!</strong>).</li>
+                <li>키마다 점프 보폭이 달라 <strong>군집화 크게 완화!</strong></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Linear vs Double Hashing Comparison SVG -->
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot"></span>동일 입력 <code class="inline">8, 1, 9, 6, 13</code> (<code class="inline">h(k) = k mod 7</code>) 최종 배치 비교</div>
+            <div class="svg-stage flex-1" style="padding:10px;">
+              <svg viewBox="0 0 1160 255" width="100%" height="100%" font-family="var(--font-mono)">
+                <!-- Row 1: Linear Probing -->
+                <g transform="translate(20, 18)">
+                  <text x="0" y="24" fill="#fbbf24" font-size="14" font-weight="800">① 선형 조사 (Linear)</text>
+                  <text x="0" y="45" fill="#fda4af" font-size="11.5">군집 발생: [0,1,2,3] 밀집!</text>
+                  <g transform="translate(245, 0)">
+                    <rect x="0"   y="0" width="122" height="58" rx="8" fill="#431d0b" stroke="#f97316" stroke-width="2"/><text x="61"  y="20" text-anchor="middle" fill="#fdba74" font-size="11">[0]</text><text x="61"  y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">13</text>
+                    <rect x="130" y="0" width="122" height="58" rx="8" fill="#3b250b" stroke="#f59e0b" stroke-width="2"/><text x="191" y="20" text-anchor="middle" fill="#fbbf24" font-size="11">[1]</text><text x="191" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">8</text>
+                    <rect x="260" y="0" width="122" height="58" rx="8" fill="#431d0b" stroke="#f97316" stroke-width="2"/><text x="321" y="20" text-anchor="middle" fill="#fdba74" font-size="11">[2]</text><text x="321" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">1</text>
+                    <rect x="390" y="0" width="122" height="58" rx="8" fill="#431d0b" stroke="#f97316" stroke-width="2"/><text x="451" y="20" text-anchor="middle" fill="#fdba74" font-size="11">[3]</text><text x="451" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">9</text>
+                    <rect x="520" y="0" width="122" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="581" y="20" text-anchor="middle" fill="#64748b" font-size="11">[4]</text><text x="581" y="44" text-anchor="middle" fill="#475569" font-size="13">-</text>
+                    <rect x="650" y="0" width="122" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="711" y="20" text-anchor="middle" fill="#64748b" font-size="11">[5]</text><text x="711" y="44" text-anchor="middle" fill="#475569" font-size="13">-</text>
+                    <rect x="780" y="0" width="122" height="58" rx="8" fill="#3b250b" stroke="#f59e0b" stroke-width="2"/><text x="841" y="20" text-anchor="middle" fill="#fbbf24" font-size="11">[6]</text><text x="841" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">6</text>
+                  </g>
+                  <text x="245" y="79" fill="#a8a29e" font-size="11.5">추적: 8→[1], 1→[1충돌→2], 9→[2충돌→3], 6→[6], 13→[6충돌→0]</text>
+                </g>
+
+                <!-- Row 2: Double Hashing -->
+                <g transform="translate(20, 128)">
+                  <text x="0" y="24" fill="#34d399" font-size="14" font-weight="800">② 이중 해싱 (Double)</text>
+                  <text x="0" y="45" fill="#6ee7b7" font-size="11.5">g(k) = 5 - (k mod 5)</text>
+                  <g transform="translate(245, 0)">
+                    <rect x="0"   y="0" width="122" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="61"  y="20" text-anchor="middle" fill="#64748b" font-size="11">[0]</text><text x="61"  y="44" text-anchor="middle" fill="#475569" font-size="13">-</text>
+                    <rect x="130" y="0" width="122" height="58" rx="8" fill="#0d3326" stroke="#10b981" stroke-width="2"/><text x="191" y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[1]</text><text x="191" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">8</text>
+                    <rect x="260" y="0" width="122" height="58" rx="8" fill="#0d3326" stroke="#10b981" stroke-width="2"/><text x="321" y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[2]</text><text x="321" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">9</text>
+                    <rect x="390" y="0" width="122" height="58" rx="8" fill="#12382b" stroke="#34d399" stroke-width="2.4"/><text x="451" y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[3]</text><text x="451" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">13</text>
+                    <rect x="520" y="0" width="122" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="581" y="20" text-anchor="middle" fill="#64748b" font-size="11">[4]</text><text x="581" y="44" text-anchor="middle" fill="#475569" font-size="13">-</text>
+                    <rect x="650" y="0" width="122" height="58" rx="8" fill="#12382b" stroke="#34d399" stroke-width="2.4"/><text x="711" y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[5]</text><text x="711" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">1</text>
+                    <rect x="780" y="0" width="122" height="58" rx="8" fill="#0d3326" stroke="#10b981" stroke-width="2"/><text x="841" y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[6]</text><text x="841" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">6</text>
+                  </g>
+                  <text x="245" y="79" fill="#6ee7b7" font-size="11.5">추적: 8→[1], 1→(1+4)%7=[5], 9→[2], 6→[6], 13→(6+2)=1충돌→(6+4)%7=[3]</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing)</span>
+          <span>6 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 7: 삭제(DELETED) & 재해싱(Rehashing) ================= -->
+      <section class="slide" data-title="Open Addressing 삭제 (DELETED) &amp; 재해싱 (Rehashing)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">TOMBSTONE &amp; RESIZE</span> Deletion &amp; Rehashing</div>
+            <h2 class="slide-title">Open Addressing 삭제 (<code class="inline">DELETED</code>) &amp; 재해싱 (Rehashing)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.215 ~ 217</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="callout danger">
+              <strong>⚠️ 삭제 시 주의점 (Tombstone / <code class="inline">"DELETED"</code> 마커):</strong><br/>
+              Open Addressing에서 원소를 그냥 <code class="inline">None</code>으로 지우면, 이후 탐색이 그 빈 칸에서 <em>"키가 없다"</em>고 착각해 멈춰버립니다! → 삭제 자리에 <strong><code class="inline">"DELETED"</code></strong> 마커를 남겨 탐색은 계속 진행하고, 새 삽입은 덮어쓸 수 있게 처리!
+            </div>
+            <div class="callout">
+              <strong>🔄 재해싱 (Rehashing):</strong><br/>
+              적재율 <strong><code class="inline">α &gt; 0.75</code></strong>이면 테이블을 <strong>약 2배 크기의 소수</strong>로 확장 (<code class="inline">α &lt; 0.25</code>면 1/2 축소)한 뒤, 기존 모든 키를 <strong>새 해시 함수로 다시 해싱</strong>해 재배치!
+            </div>
+          </div>
+
+          <!-- Rehashing Lecture Example p.216 SVG -->
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot emerald"></span>강의 예제 재해싱 추적 (p.216): <code class="inline">M = 5</code> → <code class="inline">α = 4/5 = 0.8 &gt; 0.75</code> → <code class="inline">M = 11</code> 확장!</div>
+            <div class="svg-stage flex-1" style="padding:10px;">
+              <svg viewBox="0 0 1160 280" width="100%" height="100%" font-family="var(--font-mono)">
+                <!-- Before: M=5 -->
+                <g transform="translate(24, 18)">
+                  <text x="0" y="20" fill="#fda4af" font-size="13.5" font-weight="800">Before: M = 5, h(k) = k mod 5 (입력: 12, 7, 22, 3 → 충돌 다수, α = 0.80!)</text>
+                  <g transform="translate(0, 34)">
+                    <rect x="0"   y="0" width="130" height="54" rx="8" fill="#431d0b" stroke="#f43f5e" stroke-width="2"/><text x="65"  y="19" text-anchor="middle" fill="#fda4af" font-size="11">[0]</text><text x="65"  y="43" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">3 ⚡</text>
+                    <rect x="142" y="0" width="130" height="54" rx="8" fill="#1e1509" stroke="#475569"/><text x="207" y="19" text-anchor="middle" fill="#64748b" font-size="11">[1]</text><text x="207" y="42" text-anchor="middle" fill="#475569" font-size="13">None</text>
+                    <rect x="284" y="0" width="130" height="54" rx="8" fill="#3b250b" stroke="#f59e0b" stroke-width="2"/><text x="349" y="19" text-anchor="middle" fill="#fbbf24" font-size="11">[2]</text><text x="349" y="43" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">12</text>
+                    <rect x="426" y="0" width="130" height="54" rx="8" fill="#431d0b" stroke="#f43f5e" stroke-width="2"/><text x="491" y="19" text-anchor="middle" fill="#fda4af" font-size="11">[3]</text><text x="491" y="43" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">7 ⚡</text>
+                    <rect x="568" y="0" width="130" height="54" rx="8" fill="#431d0b" stroke="#f43f5e" stroke-width="2"/><text x="633" y="19" text-anchor="middle" fill="#fda4af" font-size="11">[4]</text><text x="633" y="43" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">22 ⚡</text>
+                  </g>
+                  <rect x="720" y="34" width="388" height="54" rx="9" fill="rgba(244,63,94,0.14)" stroke="rgba(244,63,94,0.4)"/>
+                  <text x="914" y="57" text-anchor="middle" fill="#fda4af" font-size="12.5" font-weight="800">α = 4 / 5 = 0.80 &gt; 0.75 (임계치 초과!)</text>
+                  <text x="914" y="76" text-anchor="middle" fill="#fde68a" font-size="12">2배 크기 소수 M = 11 로 재해싱 실행 ⬇</text>
+                </g>
+
+                <!-- After: M=11 -->
+                <g transform="translate(24, 152)">
+                  <text x="0" y="20" fill="#34d399" font-size="13.5" font-weight="800">After: M = 11, h'(k) = k mod 11 (22→0, 12→1, 3→3, 7→7 · 충돌 ZERO! α = 0.36)</text>
+                  <g transform="translate(0, 34)">
+                    <rect x="0"   y="0" width="96" height="58" rx="8" fill="#0d3326" stroke="#34d399" stroke-width="2.2"/><text x="48"  y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[0]</text><text x="48"  y="46" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">22</text>
+                    <rect x="102" y="0" width="96" height="58" rx="8" fill="#0d3326" stroke="#34d399" stroke-width="2.2"/><text x="150" y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[1]</text><text x="150" y="46" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">12</text>
+                    <rect x="204" y="0" width="96" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="252" y="20" text-anchor="middle" fill="#64748b" font-size="11">[2]</text><text x="252" y="44" text-anchor="middle" fill="#475569" font-size="12">-</text>
+                    <rect x="306" y="0" width="96" height="58" rx="8" fill="#0d3326" stroke="#34d399" stroke-width="2.2"/><text x="354" y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[3]</text><text x="354" y="46" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">3</text>
+                    <rect x="408" y="0" width="96" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="456" y="20" text-anchor="middle" fill="#64748b" font-size="11">[4]</text><text x="456" y="44" text-anchor="middle" fill="#475569" font-size="12">-</text>
+                    <rect x="510" y="0" width="96" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="558" y="20" text-anchor="middle" fill="#64748b" font-size="11">[5]</text><text x="558" y="44" text-anchor="middle" fill="#475569" font-size="12">-</text>
+                    <rect x="612" y="0" width="96" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="660" y="20" text-anchor="middle" fill="#64748b" font-size="11">[6]</text><text x="660" y="44" text-anchor="middle" fill="#475569" font-size="12">-</text>
+                    <rect x="714" y="0" width="96" height="58" rx="8" fill="#0d3326" stroke="#34d399" stroke-width="2.2"/><text x="762" y="20" text-anchor="middle" fill="#6ee7b7" font-size="11">[7]</text><text x="762" y="46" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">7</text>
+                    <rect x="816" y="0" width="96" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="864" y="20" text-anchor="middle" fill="#64748b" font-size="11">[8]</text><text x="864" y="44" text-anchor="middle" fill="#475569" font-size="12">-</text>
+                    <rect x="918" y="0" width="96" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="966" y="20" text-anchor="middle" fill="#64748b" font-size="11">[9]</text><text x="966" y="44" text-anchor="middle" fill="#475569" font-size="12">-</text>
+                    <rect x="1020" y="0" width="96" height="58" rx="8" fill="#1e1509" stroke="#475569"/><text x="1068" y="20" text-anchor="middle" fill="#64748b" font-size="11">[10]</text><text x="1068" y="44" text-anchor="middle" fill="#475569" font-size="12">-</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing)</span>
+          <span>7 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 8: [인터랙티브] 해시 충돌 해결 & 재해싱 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] 해시 충돌 해결 &amp; 재해싱 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB</span> Collision Resolution &amp; Rehashing</div>
+            <h2 class="slide-title">[인터랙티브] 해시 충돌 해결 &amp; 재해싱 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">Linear · Quadratic · Double · Chaining</div>
+        </div>
+        <div class="slide-body" style="gap:9px;">
+          <!-- Toolbar -->
+          <div class="sim-toolbar">
+            <div class="btn-group" id="hashModeBtns">
+              <button class="sim-btn active" data-mode="linear">선형 조사</button>
+              <button class="sim-btn" data-mode="quadratic">이차 조사</button>
+              <button class="sim-btn" data-mode="double">이중 해싱</button>
+              <button class="sim-btn" data-mode="chaining">체이닝</button>
+            </div>
+
+            <div class="btn-group">
+              <select id="hashSizeSelect" class="sim-select" aria-label="테이블 크기 M">
+                <option value="5">M = 5</option>
+                <option value="7" selected>M = 7</option>
+                <option value="11">M = 11</option>
+              </select>
+              <input type="number" id="hashInput" class="sim-input" value="15" min="0" max="999" aria-label="해시 키 입력"/>
+              <button class="sim-btn insert-btn" id="hashInsertBtn">+ 삽입</button>
+              <button class="sim-btn search-btn" id="hashSearchBtn">🔍 탐색</button>
+            </div>
+
+            <div class="btn-group">
+              <button class="sim-btn" id="hashPresetBtn">▶ 예제 (8,1,9,6,13)</button>
+              <button class="sim-btn rehash-btn" id="hashRehashBtn">🔄 재해싱 (확장)</button>
+              <button class="sim-btn" id="hashResetBtn">↺ 초기화</button>
+            </div>
+          </div>
+
+          <!-- SVG Stage -->
+          <div class="svg-stage flex-1" style="padding:8px;">
+            <svg id="hashSvg" viewBox="0 0 1180 325" width="100%" height="100%"></svg>
+          </div>
+
+          <!-- Bottom Log + Load Factor Gauge -->
+          <div class="card" style="padding:9px 14px; gap:8px; flex-shrink:0;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:14px;">
+              <div class="step-log" id="hashLog" style="flex:1;">방식을 선택하고 [예제 (8,1,9,6,13)] 또는 숫자를 입력해 삽입·탐색·재해싱을 실험해보세요!</div>
+              <div style="display:flex; align-items:center; gap:12px; flex-shrink:0; font-size:12px;">
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                  <div style="display:flex; justify-content:space-between; gap:8px; font-family:var(--font-mono);">
+                    <span style="color:var(--text-muted);">적재율 α:</span>
+                    <strong id="hashAlphaText" style="color:#34d399;">0 / 7 (0.00)</strong>
+                  </div>
+                  <div class="gauge-track"><div class="gauge-fill" id="hashAlphaGauge"></div></div>
+                </div>
+                <div style="padding:5px 10px; border-radius:8px; background:#1e1509; border:1px solid var(--border); font-family:var(--font-mono);">
+                  총 충돌: <strong id="hashColCount" style="color:#fb923c;">0회</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing)</span>
+          <span>8 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 9: 체이닝 & Open Addressing vs Chaining 비교 ================= -->
+      <section class="slide" data-title="체이닝 (Chaining) &amp; Open Addressing vs Chaining 비교">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">COMPARISON</span> Chaining vs Open Addressing</div>
+            <h2 class="slide-title">체이닝 (Chaining) &amp; Open Addressing vs Chaining 비교</h2>
+          </div>
+          <div class="slide-ref">통합본 p.218 ~ 221</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Chaining Lecture Example SVG + Characteristics -->
+            <div class="card">
+              <div class="card-title"><span class="dot cyan"></span>체이닝 (Chaining) 강의 예제 (<code class="inline">M=7</code>, <code class="inline">8, 1, 9, 6, 13</code>)</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 520 275" width="100%" height="100%" font-family="var(--font-mono)">
+                  <defs>
+                    <marker id="arrCh9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                    </marker>
+                  </defs>
+                  <!-- 7 Buckets vertically -->
+                  <g transform="translate(26, 10)">
+                    <rect x="0" y="0"   width="58" height="32" rx="6" fill="#1e1509" stroke="#475569"/><text x="29" y="21" text-anchor="middle" fill="#64748b" font-size="12">[0]</text><text x="78" y="21" fill="#475569" font-size="12">None</text>
+
+                    <rect x="0" y="37"  width="58" height="32" rx="6" fill="#122b36" stroke="#06b6d4" stroke-width="2"/><text x="29" y="58" text-anchor="middle" fill="#67e8f9" font-size="12">[1]</text>
+                    <line x1="58" y1="53" x2="108" y2="53" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh9)"/>
+                    <rect x="114" y="37" width="66" height="32" rx="7" fill="#261b0c" stroke="#06b6d4" stroke-width="1.8"/><text x="147" y="58" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">8</text>
+                    <line x1="180" y1="53" x2="230" y2="53" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh9)"/>
+                    <rect x="236" y="37" width="66" height="32" rx="7" fill="#261b0c" stroke="#fbbf24" stroke-width="1.8"/><text x="269" y="58" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800">1</text>
+
+                    <rect x="0" y="74"  width="58" height="32" rx="6" fill="#122b36" stroke="#06b6d4" stroke-width="2"/><text x="29" y="95" text-anchor="middle" fill="#67e8f9" font-size="12">[2]</text>
+                    <line x1="58" y1="90" x2="108" y2="90" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh9)"/>
+                    <rect x="114" y="74" width="66" height="32" rx="7" fill="#261b0c" stroke="#06b6d4" stroke-width="1.8"/><text x="147" y="95" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">9</text>
+
+                    <rect x="0" y="111" width="58" height="32" rx="6" fill="#1e1509" stroke="#475569"/><text x="29" y="132" text-anchor="middle" fill="#64748b" font-size="12">[3]</text><text x="78" y="132" fill="#475569" font-size="12">None</text>
+                    <rect x="0" y="148" width="58" height="32" rx="6" fill="#1e1509" stroke="#475569"/><text x="29" y="169" text-anchor="middle" fill="#64748b" font-size="12">[4]</text><text x="78" y="169" fill="#475569" font-size="12">None</text>
+                    <rect x="0" y="185" width="58" height="32" rx="6" fill="#1e1509" stroke="#475569"/><text x="29" y="206" text-anchor="middle" fill="#64748b" font-size="12">[5]</text><text x="78" y="206" fill="#475569" font-size="12">None</text>
+
+                    <rect x="0" y="222" width="58" height="32" rx="6" fill="#122b36" stroke="#06b6d4" stroke-width="2"/><text x="29" y="243" text-anchor="middle" fill="#67e8f9" font-size="12">[6]</text>
+                    <line x1="58" y1="238" x2="108" y2="238" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh9)"/>
+                    <rect x="114" y="222" width="66" height="32" rx="7" fill="#261b0c" stroke="#06b6d4" stroke-width="1.8"/><text x="147" y="243" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">6</text>
+                    <line x1="180" y1="238" x2="230" y2="238" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrCh9)"/>
+                    <rect x="236" y="222" width="66" height="32" rx="7" fill="#261b0c" stroke="#fbbf24" stroke-width="1.8"/><text x="269" y="243" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800">13</text>
+                  </g>
+                </svg>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">군집화(Clustering) 없음 · 삭제가 매우 간단 (단순 리스트 노드 제거, Tombstone 불필요!)</div>
+            </div>
+
+            <!-- Right: Open Addressing vs Chaining Table -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>Open Addressing vs Chaining 핵심 비교 (p.221)</div>
+              <table class="styled-table flex-1">
+                <thead>
+                  <tr>
+                    <th style="width:24%;">비교 항목</th>
+                    <th style="width:38%;">Open Addressing</th>
+                    <th style="width:38%;">Chaining (체이닝)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>적재율(α) 영향</strong></td>
+                    <td><strong style="color:#fda4af;">α ≈ 80%부터 검색 시간 급증</strong></td>
+                    <td><strong style="color:#34d399;">완만한 선형 증가</strong> (α &gt; 1 가능)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>데이터 크기</strong></td>
+                    <td>작은 데이터에 적합</td>
+                    <td><strong>큰 데이터 (5 word 이상)</strong> 적합</td>
+                  </tr>
+                  <tr>
+                    <td><strong>캐시 효율성</strong></td>
+                    <td><strong style="color:#fbbf24;">매우 우수 (연속 배열·캐시라인 히트!)</strong></td>
+                    <td>포인터 추적으로 캐시 미스 증가</td>
+                  </tr>
+                  <tr>
+                    <td><strong>메모리 오버헤드</strong></td>
+                    <td>포인터 불필요 (추가 메모리 0)</td>
+                    <td>동적 할당 + 링크 포인터 필요</td>
+                  </tr>
+                  <tr>
+                    <td><strong>삭제 구현</strong></td>
+                    <td>복잡 (<code class="inline">"DELETED"</code> 마커 필요)</td>
+                    <td>단순 (연결리스트 노드 삭제)</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="callout" style="font-size:12.2px;">
+                <strong>실무 포인트:</strong> Python <code class="inline">dict</code>는 연속 배열의 <strong>캐시 효율성</strong>을 살리기 위해 Open Addressing을 채택하고, <code class="inline">α ≈ 2/3</code>에서 빠르게 리사이징합니다!
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing)</span>
+          <span>9 / 10</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 10: 핵심 요약 & 기말 출제 포인트 ================= -->
+      <section class="slide" data-title="Part 5 핵심 요약 &amp; 기말 출제 포인트">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">SUMMARY</span> Final Exam Checklist</div>
+            <h2 class="slide-title">Part 5 핵심 요약 &amp; 기말 출제 포인트</h2>
+          </div>
+          <div class="slide-ref">통합본 p.192 ~ 221 총정리</div>
+        </div>
+        <div class="slide-body">
+          <div class="checklist-grid flex-1">
+            <div class="check-card">
+              <div class="check-num">1</div>
+              <div>
+                <div class="check-title">Open Addressing (= Closed Hashing) 용어 혼동 주의</div>
+                <div class="check-desc"><strong>Open Addressing = Closed Hashing</strong> (테이블 내부 빈 칸 탐사) vs <strong>Closed Addressing = Open Hashing</strong> (외부 연결리스트 체이닝). "Addressing"과 "Hashing"은 서로 반대!</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">2</div>
+              <div>
+                <div class="check-title">선형 · 이차 · 이중해싱 · 체이닝 손계산 트레이스</div>
+                <div class="check-desc">시험 단골 문제! <code class="inline">M=7, keys=[8,1,9,6,13]</code>처럼 주어졌을 때 각 탐사 공식(<code class="inline">+i</code>, <code class="inline">+i²</code>, <code class="inline">+i·g(k)</code>)을 정확히 적용해 최종 테이블을 채울 수 있어야 합니다.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">3</div>
+              <div>
+                <div class="check-title">Open Addressing 삭제 시 <code class="inline">"DELETED"</code> 표기 이유</div>
+                <div class="check-desc">단순히 <code class="inline">None</code>으로 지우면 프로빙 체인이 끊겨 뒤에 저장된 키 탐색이 조기 실패합니다! <code class="inline">"DELETED"</code>(Tombstone)를 남겨 탐색은 통과, 삽입은 재활용합니다.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">4</div>
+              <div>
+                <div class="check-title">적재율 <code class="inline">α = N/M</code> &amp; 재해싱 후 새 인덱스 계산</div>
+                <div class="check-desc"><code class="inline">α &gt; 0.75</code> 시 약 2배 크기의 <strong>소수(Prime)</strong>로 확장 후 <strong>기존 모든 키를 새 모듈러(<code class="inline">mod M'</code>)로 재계산</strong>! (그대로 복사하면 절대 안 됨!)</div>
+              </div>
+            </div>
+
+            <div class="check-card" style="grid-column: span 2; border-color:var(--accent-border); background:rgba(245,158,11,0.08);">
+              <div class="check-num">5</div>
+              <div>
+                <div class="check-title">Open Addressing의 캐시 효율성(캐시라인) vs Chaining의 고적재율 안정성</div>
+                <div class="check-desc">Open Addressing은 연속 배열에 저장되어 <strong>CPU 캐시라인 히트율이 높지만</strong> <code class="inline">α ≈ 80%</code> 이상에서 급격히 느려집니다. 반면 Chaining은 고적재율에서도 성능 저하가 완만하고 큰 데이터(5 word 이상)에 유리합니다.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 5. 해시 탐색 (Hash Table &amp; Hashing) — 기말고사 화이팅!</span>
+          <span>10 / 10</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <nav class="bottom-controls" aria-label="슬라이드 이동 컨트롤">
+    <button class="ctrl-btn" id="prevBtn">← 이전</button>
+    <span class="slide-counter" id="slideCounter">01 / 10</span>
+    <button class="ctrl-btn" id="nextBtn">다음 →</button>
+    <span class="key-hint">← → 이동 · M 목차 · F 전체화면</span>
+  </nav>
+
+  <script>
+    /* ============================================================
+       1. PRESENTATION ENGINE
+       ============================================================ */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    const stageFrame = document.getElementById('stageFrame');
+    const progressFill = document.getElementById('progressFill');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const tocDrawer = document.getElementById('tocDrawer');
+    const tocBackdrop = document.getElementById('tocBackdrop');
+    const tocList = document.getElementById('tocList');
+    const tocToggleBtn = document.getElementById('tocToggleBtn');
+    const tocCloseBtn = document.getElementById('tocCloseBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    function scaleStage() {
+      const padX = document.body.classList.contains('is-fullscreen') ? 16 : 40;
+      const padY = document.body.classList.contains('is-fullscreen') ? 16 : 104;
+      const availW = Math.max(320, window.innerWidth - padX);
+      const availH = Math.max(240, window.innerHeight - padY);
+      stageFrame.style.transform = `scale(${Math.min(availW / 1280, availH / 720, 1.35)})`;
+    }
+    window.addEventListener('resize', scaleStage);
+    scaleStage();
+
+    slides.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'toc-item';
+      btn.innerHTML = `<span class="toc-num">${String(idx + 1).padStart(2, '0')}</span><span>${s.dataset.title || `Slide ${idx + 1}`}</span>`;
+      btn.addEventListener('click', () => { goToSlide(idx); closeToc(); });
+      tocList.appendChild(btn);
+    });
+
+    function goToSlide(idx) {
+      const next = Math.max(0, Math.min(totalSlides - 1, idx));
+      slides[currentSlide].classList.remove('active');
+      currentSlide = next;
+      slides[currentSlide].classList.add('active');
+      progressFill.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+      slideCounter.textContent = `${String(currentSlide + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === totalSlides - 1;
+      Array.from(tocList.children).forEach((el, i) => el.classList.toggle('active', i === currentSlide));
+    }
+
+    function openToc() { tocDrawer.classList.add('open'); tocBackdrop.classList.add('open'); tocToggleBtn.classList.add('active'); }
+    function closeToc() { tocDrawer.classList.remove('open'); tocBackdrop.classList.remove('open'); tocToggleBtn.classList.remove('active'); }
+    tocToggleBtn.addEventListener('click', () => tocDrawer.classList.contains('open') ? closeToc() : openToc());
+    tocCloseBtn.addEventListener('click', closeToc);
+    tocBackdrop.addEventListener('click', closeToc);
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+      scaleStage();
+    });
+
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); goToSlide(currentSlide + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToSlide(currentSlide - 1); }
+      else if (e.key === 'Home') goToSlide(0);
+      else if (e.key === 'End') goToSlide(totalSlides - 1);
+      else if (e.key === 'm' || e.key === 'M') tocDrawer.classList.contains('open') ? closeToc() : openToc();
+      else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape') closeToc();
+    });
+    goToSlide(0);
+
+    /* ============================================================
+       2. SLIDE 8: INTERACTIVE HASH COLLISION & REHASHING SIMULATOR
+       ============================================================ */
+    let hashMode = 'linear'; // 'linear' | 'quadratic' | 'double' | 'chaining'
+    let hashM = 7;
+    let hashTable = [];      // Open addressing: Array(M) of null|number; Chaining: Array(M) of number[]
+    let insertedKeys = [];
+    let totalCollisions = 0;
+    let lastProbePath = [];  // array of bucket indices probed
+    let lastTargetIdx = -1;
+    let lastTargetKey = null;
+
+    const hashSvg = document.getElementById('hashSvg');
+    const hashInput = document.getElementById('hashInput');
+    const hashSizeSelect = document.getElementById('hashSizeSelect');
+    const hashInsertBtn = document.getElementById('hashInsertBtn');
+    const hashSearchBtn = document.getElementById('hashSearchBtn');
+    const hashPresetBtn = document.getElementById('hashPresetBtn');
+    const hashRehashBtn = document.getElementById('hashRehashBtn');
+    const hashResetBtn = document.getElementById('hashResetBtn');
+    const hashLog = document.getElementById('hashLog');
+    const hashAlphaText = document.getElementById('hashAlphaText');
+    const hashAlphaGauge = document.getElementById('hashAlphaGauge');
+    const hashColCount = document.getElementById('hashColCount');
+
+    function initHashTable(m) {
+      hashM = m;
+      hashTable = hashMode === 'chaining'
+        ? Array.from({ length: m }, () => [])
+        : Array(m).fill(null);
+      insertedKeys = [];
+      totalCollisions = 0;
+      lastProbePath = [];
+      lastTargetIdx = -1;
+      lastTargetKey = null;
+    }
+
+    function h2(k) {
+      const p = hashM <= 5 ? 3 : 5;
+      return p - (k % p);
+    }
+
+    function probeIndex(k, i) {
+      const h1 = ((k % hashM) + hashM) % hashM;
+      if (hashMode === 'linear') return (h1 + i) % hashM;
+      if (hashMode === 'quadratic') return (h1 + i * i) % hashM;
+      if (hashMode === 'double') return (h1 + i * h2(k)) % hashM;
+      return h1;
+    }
+
+    function insertKeyIntoHash(k, silent = false) {
+      if (insertedKeys.includes(k)) {
+        if (!silent) hashLog.textContent = `⚠️ 키 ${k}는 이미 테이블에 존재합니다.`;
+        return false;
+      }
+      if (hashMode === 'chaining') {
+        const idx = ((k % hashM) + hashM) % hashM;
+        const collided = hashTable[idx].length > 0;
+        if (collided) totalCollisions++;
+        hashTable[idx].push(k);
+        insertedKeys.push(k);
+        lastProbePath = [idx];
+        lastTargetIdx = idx;
+        lastTargetKey = k;
+        if (!silent) {
+          hashLog.textContent = collided
+            ? `⚡ 키 ${k}: h(${k}) = ${k} mod ${hashM} = ${idx} (충돌!) → 버킷 [${idx}] 연결리스트 끝에 추가!`
+            : `✅ 키 ${k}: h(${k}) = ${k} mod ${hashM} = ${idx} → 버킷 [${idx}]에 삽입 완료.`;
+        }
+        return true;
+      } else {
+        if (insertedKeys.length >= hashM) {
+          if (!silent) hashLog.textContent = `🚨 테이블이 가득 찼습니다(α=1.00)! [재해싱 (확장)]을 눌러 크기를 늘려주세요.`;
+          return false;
+        }
+        const path = [];
+        for (let i = 0; i < hashM; i++) {
+          const idx = probeIndex(k, i);
+          path.push(idx);
+          if (hashTable[idx] === null) {
+            hashTable[idx] = k;
+            insertedKeys.push(k);
+            const cols = i;
+            totalCollisions += cols;
+            lastProbePath = path;
+            lastTargetIdx = idx;
+            lastTargetKey = k;
+            if (!silent) {
+              const stepDesc = hashMode === 'double' ? ` (g(${k})=${h2(k)})` : '';
+              hashLog.textContent = cols > 0
+                ? `⚡ 키 ${k}${stepDesc}: 충돌 ${cols}회! 탐사 경로 [${path.join(' → ')}] → 최종 버킷 [${idx}] 저장.`
+                : `✅ 키 ${k}: h(${k}) = ${k} mod ${hashM} = ${idx} → 충돌 없이 버킷 [${idx}] 저장!`;
+            }
+            return true;
+          }
+        }
+        if (!silent) hashLog.textContent = `❌ 이차 조사 순환으로 빈 슬롯을 찾지 못했습니다! [재해싱]이 필요합니다.`;
+        return false;
+      }
+    }
+
+    function searchKeyInHash(k) {
+      if (hashMode === 'chaining') {
+        const idx = ((k % hashM) + hashM) % hashM;
+        const pos = hashTable[idx].indexOf(k);
+        lastProbePath = [idx];
+        lastTargetIdx = idx;
+        lastTargetKey = pos >= 0 ? k : null;
+        hashLog.textContent = pos >= 0
+          ? `🔍 키 ${k} 탐색 성공! 버킷 [${idx}]의 ${pos + 1}번째 노드에서 발견 (${pos + 1}회 비교).`
+          : `❌ 키 ${k} 탐색 실패! 버킷 [${idx}] 리스트에 존재하지 않습니다.`;
+      } else {
+        const path = [];
+        let foundIdx = -1;
+        for (let i = 0; i < hashM; i++) {
+          const idx = probeIndex(k, i);
+          path.push(idx);
+          if (hashTable[idx] === k) { foundIdx = idx; break; }
+          if (hashTable[idx] === null) break;
+        }
+        lastProbePath = path;
+        lastTargetIdx = foundIdx;
+        lastTargetKey = foundIdx >= 0 ? k : null;
+        hashLog.textContent = foundIdx >= 0
+          ? `🔍 키 ${k} 탐색 성공! 탐사 경로 [${path.join(' → ')}] (${path.length}회 비교).`
+          : `❌ 키 ${k} 탐색 실패! 탐사 경로 [${path.join(' → ')}]에서 빈 슬롯 도달.`;
+      }
+      renderHash();
+    }
+
+    function renderHash() {
+      const n = insertedKeys.length;
+      const alpha = n / hashM;
+      hashAlphaText.textContent = `${n} / ${hashM} (${alpha.toFixed(2)})`;
+      hashAlphaGauge.style.width = `${Math.min(100, alpha * 100)}%`;
+      hashAlphaGauge.style.background = alpha > 0.75 ? '#f43f5e' : (alpha >= 0.6 ? '#f59e0b' : '#10b981');
+      hashAlphaText.style.color = alpha > 0.75 ? '#fda4af' : (alpha >= 0.6 ? '#fbbf24' : '#34d399');
+      hashColCount.textContent = `${totalCollisions}회`;
+
+      let svg = `<defs><marker id="arrSimH" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/></marker></defs>`;
+
+      if (hashMode !== 'chaining') {
+        // Horizontal Open Addressing Array
+        const marginX = 28;
+        const usableW = 1180 - marginX * 2;
+        const gap = Math.min(10, usableW / hashM * 0.12);
+        const cellW = (usableW - gap * (hashM - 1)) / hashM;
+        const baseY = 148;
+        const cellH = 88;
+
+        const centers = [];
+        for (let i = 0; i < hashM; i++) {
+          centers.push(marginX + i * (cellW + gap) + cellW / 2);
+        }
+
+        // Probing Arrows
+        if (lastProbePath.length > 1) {
+          for (let p = 0; p < lastProbePath.length - 1; p++) {
+            const x1 = centers[lastProbePath[p]];
+            const x2 = centers[lastProbePath[p + 1]];
+            const midX = (x1 + x2) / 2;
+            const arcY = Math.max(30, baseY - 46 - p * 22);
+            svg += `<path d="M ${x1} ${baseY - 4} Q ${midX} ${arcY} ${x2} ${baseY - 6}" fill="none" stroke="#f97316" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrSimH)"/>`;
+          }
+        }
+
+        // Cells
+        for (let i = 0; i < hashM; i++) {
+          const x = marginX + i * (cellW + gap);
+          const val = hashTable[i];
+          const isTarget = i === lastTargetIdx;
+          const isProbed = lastProbePath.includes(i);
+          let fill = val !== null ? '#2a1d0d' : '#160f06';
+          let stroke = val !== null ? '#f59e0b' : '#475569';
+          let sw = val !== null ? 2 : 1.4;
+          if (isTarget) { fill = '#065f46'; stroke = '#34d399'; sw = 3; }
+          else if (isProbed) { fill = '#431d0b'; stroke = '#f97316'; sw = 2.4; }
+
+          svg += `<rect x="${x}" y="${baseY}" width="${cellW}" height="${cellH}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+          svg += `<text x="${x + cellW / 2}" y="${baseY + 24}" text-anchor="middle" fill="${isTarget ? '#6ee7b7' : '#a8a29e'}" font-size="${hashM > 11 ? 11 : 12.5}" font-weight="700" class="mono">[${i}]</text>`;
+          svg += `<text x="${x + cellW / 2}" y="${baseY + 62}" text-anchor="middle" fill="${val !== null ? '#fff' : '#475569'}" font-size="${hashM > 11 ? 15 : 20}" font-weight="900" class="mono">${val !== null ? val : '-'}</text>`;
+        }
+
+        const formula = hashMode === 'linear' ? 'hᵢ(k) = (k mod M + i) mod M'
+          : (hashMode === 'quadratic' ? 'hᵢ(k) = (k mod M + i²) mod M'
+          : `hᵢ(k) = (k mod M + i·(${hashM <= 5 ? 3 : 5} - k mod ${hashM <= 5 ? 3 : 5})) mod M`);
+        svg += `<text x="590" y="285" text-anchor="middle" fill="#fde68a" font-size="13.5" font-weight="700" class="mono">현재 공식: ${formula}  (M = ${hashM})</text>`;
+      } else {
+        // Chaining View (Horizontal Buckets on Top, Chains Hanging Down)
+        const marginX = 28;
+        const usableW = 1180 - marginX * 2;
+        const gap = Math.min(10, usableW / hashM * 0.12);
+        const cellW = (usableW - gap * (hashM - 1)) / hashM;
+        const topY = 24;
+
+        for (let i = 0; i < hashM; i++) {
+          const x = marginX + i * (cellW + gap);
+          const cx = x + cellW / 2;
+          const chain = hashTable[i];
+          const isTargetBucket = i === lastTargetIdx;
+
+          svg += `<rect x="${x}" y="${topY}" width="${cellW}" height="38" rx="8" fill="${isTargetBucket ? '#123845' : '#1e1509'}" stroke="${isTargetBucket ? '#22d3ee' : '#f59e0b'}" stroke-width="2"/>`;
+          svg += `<text x="${cx}" y="${topY + 24}" text-anchor="middle" fill="${isTargetBucket ? '#67e8f9' : '#fbbf24'}" font-size="13" font-weight="800" class="mono">[${i}]</text>`;
+
+          chain.forEach((val, idx) => {
+            const ny = topY + 62 + idx * 54;
+            const prevY = idx === 0 ? topY + 38 : ny - 16;
+            const isTargetNode = isTargetBucket && val === lastTargetKey;
+            svg += `<line x1="${cx}" y1="${prevY}" x2="${cx}" y2="${ny}" stroke="#22d3ee" stroke-width="2"/>`;
+            svg += `<rect x="${x + 6}" y="${ny}" width="${cellW - 12}" height="38" rx="8" fill="${isTargetNode ? '#065f46' : '#261b0c'}" stroke="${isTargetNode ? '#34d399' : '#06b6d4'}" stroke-width="${isTargetNode ? 2.6 : 1.8}"/>`;
+            svg += `<text x="${cx}" y="${ny + 25}" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">${val}</text>`;
+          });
+        }
+      }
+
+      hashSvg.innerHTML = svg;
+    }
+
+    function nextPrimeSize(m) {
+      const primes = [5, 7, 11, 17, 23];
+      for (const p of primes) { if (p > m) return p; }
+      return 23;
+    }
+
+    document.querySelectorAll('#hashModeBtns .sim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#hashModeBtns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        hashMode = btn.dataset.mode;
+        const prevKeys = [...insertedKeys];
+        initHashTable(hashM);
+        prevKeys.forEach((k) => insertKeyIntoHash(k, true));
+        hashLog.textContent = `충돌 해결 방식을 [${btn.textContent}]로 전환하여 기존 ${prevKeys.length}개 키를 재배치했습니다.`;
+        renderHash();
+      });
+    });
+
+    hashSizeSelect.addEventListener('change', () => {
+      const newM = Number(hashSizeSelect.value);
+      const prevKeys = [...insertedKeys];
+      initHashTable(newM);
+      prevKeys.forEach((k) => insertKeyIntoHash(k, true));
+      hashLog.textContent = `테이블 크기를 M = ${newM}으로 변경했습니다.`;
+      renderHash();
+    });
+
+    hashInsertBtn.addEventListener('click', () => {
+      const k = parseInt(hashInput.value, 10);
+      if (Number.isNaN(k)) return;
+      insertKeyIntoHash(k, false);
+      hashInput.value = Math.floor(Math.random() * 45) + 1;
+      renderHash();
+    });
+    hashSearchBtn.addEventListener('click', () => {
+      const k = parseInt(hashInput.value, 10);
+      if (Number.isNaN(k)) return;
+      searchKeyInHash(k);
+    });
+    hashInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') hashInsertBtn.click(); });
+
+    hashPresetBtn.addEventListener('click', () => {
+      hashSizeSelect.value = '7';
+      initHashTable(7);
+      [8, 1, 9, 6, 13].forEach((k) => insertKeyIntoHash(k, true));
+      hashLog.textContent = `강의 예제 [8, 1, 9, 6, 13] (M=7) 자동 삽입 완료! (총 충돌: ${totalCollisions}회)`;
+      renderHash();
+    });
+
+    hashRehashBtn.addEventListener('click', () => {
+      const newM = nextPrimeSize(hashM);
+      if (newM === hashM) {
+        hashLog.textContent = `이미 최대 시뮬레이션 크기(M=${hashM})입니다.`;
+        return;
+      }
+      const prevKeys = [...insertedKeys];
+      const oldM = hashM;
+      initHashTable(newM);
+      prevKeys.forEach((k) => insertKeyIntoHash(k, true));
+      // Add option if not in select
+      if (!Array.from(hashSizeSelect.options).some(o => Number(o.value) === newM)) {
+        const opt = document.createElement('option');
+        opt.value = String(newM);
+        opt.textContent = `M = ${newM}`;
+        hashSizeSelect.appendChild(opt);
+      }
+      hashSizeSelect.value = String(newM);
+      hashLog.textContent = `🔄 재해싱 완료! M: ${oldM} → ${newM} (소수 확장) · 기존 ${prevKeys.length}개 키 재삽입 (새 충돌: ${totalCollisions}회)`;
+      renderHash();
+    });
+
+    hashResetBtn.addEventListener('click', () => {
+      hashSizeSelect.value = '7';
+      initHashTable(7);
+      hashLog.textContent = '초기화되었습니다 (M = 7). 숫자를 삽입하거나 [예제 (8,1,9,6,13)]를 눌러보세요!';
+      renderHash();
+    });
+
+    initHashTable(7);
+    renderHash();
+  </script>
+</body>
+</html>

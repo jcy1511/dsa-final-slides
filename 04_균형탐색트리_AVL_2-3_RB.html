@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black) — 자료구조 기말 총정리</title>
+  <style>
+    :root {
+      --bg-viewport: #12060c;
+      --bg-slide: #160a10;
+      --bg-surface: #1d0f17;
+      --bg-card: #24131c;
+      --bg-card-alt: #2d1823;
+      --bg-code: #0f070b;
+      --border: rgba(244, 63, 94, 0.16);
+      --border-strong: rgba(244, 63, 94, 0.3);
+
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      /* Part 4 Theme: Rose & Amber */
+      --accent: #f43f5e;
+      --accent-light: #fb7185;
+      --accent-soft: rgba(244, 63, 94, 0.15);
+      --accent-border: rgba(244, 63, 94, 0.42);
+
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --amber-border: rgba(245, 158, 11, 0.42);
+
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #33101d 0%, var(--bg-viewport) 70%);
+      color: var(--text-main); font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Progress Bar */
+    .progress-track { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: rgba(148,163,184,0.15); z-index: 200; }
+    .progress-fill { height: 100%; width: 8.33%; background: linear-gradient(90deg, var(--accent), var(--amber)); transition: width 0.25s ease; }
+
+    /* Top Bar */
+    .top-bar { position: fixed; top: 10px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 150; pointer-events: none; }
+    .top-bar-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      background: rgba(29, 15, 23, 0.88); border: 1px solid var(--border-strong); color: var(--text-sub);
+      font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer;
+      backdrop-filter: blur(8px); transition: all 0.18s ease; font-family: var(--font-sans);
+    }
+    .nav-pill:hover { background: rgba(45, 24, 35, 0.96); color: #fff; border-color: var(--accent-light); }
+    .nav-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-light); }
+
+    /* Stage */
+    .app-shell { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 46px 20px 58px; }
+    body.is-fullscreen .app-shell { padding: 8px; }
+    body.is-fullscreen .top-bar { opacity: 0.25; transition: opacity 0.2s; }
+    body.is-fullscreen .top-bar:hover { opacity: 1; }
+
+    .stage-frame { position: relative; width: 1280px; height: 720px; transform-origin: center center; flex-shrink: 0; }
+    .slide {
+      position: absolute; inset: 0; width: 1280px; height: 720px;
+      background: var(--bg-slide); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: 0 28px 70px -15px rgba(0,0,0,0.8); overflow: hidden; display: none; flex-direction: column;
+    }
+    .slide.active { display: flex; animation: slideIn 0.22s ease-out; }
+    @keyframes slideIn { from { opacity: 0.4; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .slide-accent-line { height: 4px; width: 100%; background: linear-gradient(90deg, var(--accent) 0%, var(--amber) 100%); flex-shrink: 0; }
+    .slide-header {
+      padding: 15px 40px 11px; border-bottom: 1px solid var(--border);
+      background: rgba(29, 15, 23, 0.8); display: flex; align-items: flex-end; justify-content: space-between; flex-shrink: 0;
+    }
+    .slide-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--amber-light); margin-bottom: 4px; }
+    .kicker-badge { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-light); padding: 1px 8px; border-radius: 999px; font-size: 10.5px; }
+    .slide-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-main); line-height: 1.2; }
+    .slide-ref { font-size: 12px; font-weight: 600; color: var(--text-muted); background: rgba(45,24,35,0.75); border: 1px solid var(--border); padding: 5px 11px; border-radius: 8px; white-space: nowrap; }
+    .slide-body { flex: 1; padding: 15px 40px 13px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; min-height: 0; }
+    .slide-footer {
+      height: 34px; padding: 0 40px; border-top: 1px solid var(--border);
+      background: rgba(29, 15, 23, 0.85); display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--text-muted); flex-shrink: 0;
+    }
+
+    /* Bottom Navigation */
+    .bottom-controls {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px; padding: 6px 14px;
+      background: rgba(29, 15, 23, 0.92); border: 1px solid var(--border-strong);
+      border-radius: 999px; backdrop-filter: blur(10px); z-index: 150;
+    }
+    .ctrl-btn {
+      background: rgba(45, 24, 35, 0.88); border: 1px solid var(--border); color: var(--text-main);
+      padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease; font-family: var(--font-sans);
+    }
+    .ctrl-btn:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .slide-counter { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--amber-light); min-width: 66px; text-align: center; }
+    .key-hint { font-size: 11px; color: var(--text-muted); border-left: 1px solid var(--border); padding-left: 10px; }
+
+    /* TOC Drawer */
+    .toc-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.6); backdrop-filter: blur(3px); z-index: 250; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toc-backdrop.open { opacity: 1; pointer-events: auto; }
+    .toc-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 355px; background: #190c13;
+      border-right: 1px solid var(--border-strong); z-index: 260; transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.16,1,0.3,1); display: flex; flex-direction: column; padding: 20px 18px;
+    }
+    .toc-drawer.open { transform: translateX(0); }
+    .toc-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .toc-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .toc-close { background: transparent; border: 1px solid var(--border); color: var(--text-sub); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+    .toc-close:hover { background: var(--bg-card); color: #fff; }
+    .toc-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .toc-item {
+      display: flex; align-items: center; gap: 10px; padding: 8px 11px; border-radius: 9px;
+      background: transparent; border: 1px solid transparent; color: var(--text-sub);
+      text-align: left; cursor: pointer; font-family: var(--font-sans); font-size: 12.6px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .toc-item:hover { background: var(--bg-card); color: var(--text-main); }
+    .toc-item.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-light); }
+    .toc-num { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: rgba(148,163,184,0.12); color: var(--text-muted); }
+    .toc-item.active .toc-num { background: var(--accent); color: #fff; }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+    .grid-2-wide-left { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; min-height: 0; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: 1fr 1fr; gap: 10px; min-height: 0; }
+    .flex-1 { flex: 1; min-height: 0; }
+    .col-stack { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+
+    /* Cards & Callouts */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0;
+    }
+    .card-title { font-size: 14.5px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .dot.amber { background: var(--amber); }
+    .dot.emerald { background: var(--emerald); }
+    .dot.cyan { background: var(--cyan); }
+    .dot.blue { background: var(--blue); }
+
+    .callout {
+      border-radius: 10px; padding: 9px 13px; font-size: 12.6px; line-height: 1.46;
+      border-left: 3.5px solid var(--accent); background: var(--accent-soft); color: var(--text-sub);
+    }
+    .callout strong { color: var(--text-main); }
+    .callout.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout.cyan { border-left-color: var(--cyan); background: var(--cyan-soft); }
+
+    ul.bullet-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.9px; line-height: 1.45; color: var(--text-sub); }
+    ul.bullet-list li { position: relative; padding-left: 15px; }
+    ul.bullet-list li::before { content: "▸"; position: absolute; left: 0; color: var(--amber-light); font-weight: 700; }
+    ul.bullet-list strong { color: var(--text-main); }
+
+    /* Code */
+    .code-box { background: var(--bg-code); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .code-head {
+      background: #1c0f16; padding: 5px 12px; font-size: 11.2px; font-weight: 700;
+      color: var(--text-muted); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono);
+    }
+    .code-lang { color: var(--amber-light); font-size: 10px; background: var(--amber-soft); padding: 1px 7px; border-radius: 4px; }
+    pre.code { padding: 9px 12px; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.46; color: #e2e8f0; overflow-x: auto; white-space: pre; }
+    .kw { color: #fb7185; font-weight: 600; }
+    .fn { color: #fbbf24; }
+    .str { color: #34d399; }
+    .num { color: #38bdf8; }
+    .cm { color: #64748b; font-style: italic; }
+    .hl-line { display: block; background: rgba(244, 63, 94, 0.2); margin: 0 -12px; padding: 0 12px; border-left: 3px solid var(--amber-light); }
+    code.inline {
+      font-family: var(--font-mono); font-size: 0.9em;
+      background: rgba(244, 63, 94, 0.16); color: #fda4af;
+      padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+
+    /* Tables */
+    table.styled-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.styled-table th { background: #2d1622; color: var(--amber-light); font-weight: 700; text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--border-strong); }
+    table.styled-table td { padding: 7.5px 11px; border-bottom: 1px solid var(--border); color: var(--text-sub); vertical-align: middle; }
+    table.styled-table tr:last-child td { border-bottom: none; }
+
+    /* Cover */
+    .slide-cover {
+      background:
+        radial-gradient(circle at 82% 22%, rgba(245, 158, 11, 0.22), transparent 44%),
+        radial-gradient(circle at 18% 82%, rgba(244, 63, 94, 0.25), transparent 46%),
+        linear-gradient(135deg, #10060b 0%, #220d17 55%, #13080e 100%);
+      padding: 52px 60px; justify-content: space-between;
+    }
+    .cover-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 36px; align-items: center; flex: 1; }
+    .cover-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--amber-soft); border: 1px solid var(--amber-border); color: var(--amber-light);
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-bottom: 20px;
+    }
+    .cover-title {
+      font-size: 42px; font-weight: 900; line-height: 1.16; letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 30%, #fda4af 70%, #fbbf24 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 14px;
+    }
+    .cover-subtitle { font-size: 18px; color: var(--text-sub); font-weight: 500; margin-bottom: 26px; }
+    .badge-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kw-badge {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px;
+      background: rgba(36, 19, 28, 0.92); border: 1px solid var(--border-strong); color: #e2e8f0;
+    }
+    .kw-badge.rose { border-color: var(--accent-border); color: #fda4af; background: var(--accent-soft); }
+    .kw-badge.amber { border-color: var(--amber-border); color: #fde68a; background: var(--amber-soft); }
+
+    /* Interactive */
+    .sim-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 7px 12px; flex-shrink: 0;
+    }
+    .btn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sim-btn {
+      background: #301925; border: 1px solid var(--border-strong); color: var(--text-sub);
+      padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease; font-family: var(--font-sans);
+    }
+    .sim-btn:hover:not(:disabled) { border-color: var(--accent-light); color: #fff; background: #422031; }
+    .sim-btn.active { background: linear-gradient(135deg, var(--accent), #e11d48); border-color: var(--accent-light); color: #fff; }
+    .sim-btn.amber-btn { background: var(--amber-soft); border-color: var(--amber-border); color: #fde68a; }
+    .sim-btn.amber-btn:hover { background: var(--amber); color: #451a03; }
+    .sim-btn.insert-btn { background: var(--emerald-soft); border-color: rgba(16,185,129,0.45); color: #34d399; }
+    .sim-btn.insert-btn:hover { background: var(--emerald); color: #052e16; }
+    .sim-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .sim-input {
+      width: 72px; padding: 5px 8px; border-radius: 8px;
+      background: #0f070b; border: 1px solid var(--accent-border); color: #fff;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700; text-align: center; outline: none;
+    }
+    .sim-input:focus { border-color: var(--amber-light); }
+
+    .svg-stage {
+      background: #0e070b; border: 1px solid var(--border); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+    }
+    .step-log {
+      font-size: 12.6px; color: var(--text-main);
+      background: rgba(244, 63, 94, 0.12); border: 1px solid var(--accent-border);
+      border-radius: 9px; padding: 7px 12px; line-height: 1.42; min-height: 36px; display: flex; align-items: center;
+    }
+
+    .checklist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .check-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
+      padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .check-num {
+      width: 25px; height: 25px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--accent), var(--amber));
+      color: #fff; font-family: var(--font-mono); font-size: 12.5px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .check-title { font-size: 13.2px; font-weight: 800; color: var(--text-main); margin-bottom: 3px; }
+    .check-desc { font-size: 12px; line-height: 1.44; color: var(--text-sub); }
+
+    svg text { font-family: var(--font-sans); user-select: none; }
+    svg text.mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="top-bar">
+    <div class="top-bar-group">
+      <a href="index.html" class="nav-pill">← index.html</a>
+      <button class="nav-pill" id="tocToggleBtn">☰ 목차</button>
+    </div>
+    <div class="top-bar-group">
+      <button class="nav-pill" id="fullscreenBtn">⛶ 전체화면</button>
+    </div>
+  </div>
+
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+  <aside class="toc-drawer" id="tocDrawer" aria-label="슬라이드 목차">
+    <div class="toc-header">
+      <div class="toc-title">Part 4. 균형 탐색 트리</div>
+      <button class="toc-close" id="tocCloseBtn">✕</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </aside>
+
+  <main class="app-shell">
+    <div class="stage-frame" id="stageFrame">
+
+      <!-- ================= SLIDE 1: 표지 ================= -->
+      <section class="slide slide-cover active" data-title="표지 — Part 4. 균형 탐색 트리">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-tag">📕 자료구조 및 알고리즘 · 기말고사 총정리</div>
+            <h1 class="cover-title">Part 4.<br/>균형 탐색 트리<br/>(AVL · 2-3 · Red-Black)</h1>
+            <p class="cover-subtitle">통합본 p.108~191 · 4가지 회전 · Split/Merge · Restructuring/Recoloring · Double Black</p>
+            <div class="badge-wrap">
+              <span class="kw-badge rose">Balance Factor</span>
+              <span class="kw-badge amber">LL / RR / LR / RL</span>
+              <span class="kw-badge">2-3 Tree Split / Merge</span>
+              <span class="kw-badge rose">Red-Black Tree</span>
+              <span class="kw-badge amber">Restructuring / Recoloring</span>
+              <span class="kw-badge rose">Double Black</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; align-items:center;">
+            <svg viewBox="0 0 420 380" width="410" height="370">
+              <circle cx="210" cy="180" r="158" fill="none" stroke="rgba(244,63,94,0.16)" stroke-width="1.5" stroke-dasharray="6 6"/>
+              <!-- Red-Black Tree Illustration -->
+              <g stroke="#475569" stroke-width="3" stroke-linecap="round">
+                <line x1="210" y1="62" x2="115" y2="152"/>
+                <line x1="210" y1="62" x2="305" y2="152"/>
+                <line x1="115" y1="152" x2="65" y2="242"/>
+                <line x1="115" y1="152" x2="165" y2="242"/>
+                <line x1="305" y1="152" x2="255" y2="242"/>
+                <line x1="305" y1="152" x2="355" y2="242"/>
+              </g>
+              <!-- Black Root -->
+              <circle cx="210" cy="62" r="28" fill="#111827" stroke="#e2e8f0" stroke-width="3"/>
+              <text x="210" y="70" text-anchor="middle" fill="#fff" font-size="20" font-weight="900" class="mono">15</text>
+              <!-- Red/Black Children -->
+              <circle cx="115" cy="152" r="24" fill="#111827" stroke="#94a3b8" stroke-width="2.6"/>
+              <text x="115" y="159" text-anchor="middle" fill="#fff" font-size="18" font-weight="800" class="mono">7</text>
+
+              <circle cx="305" cy="152" r="25" fill="#e11d48" stroke="#fda4af" stroke-width="2.8"/>
+              <text x="305" y="159" text-anchor="middle" fill="#fff" font-size="18" font-weight="800" class="mono">22</text>
+
+              <circle cx="65" cy="242" r="18" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="65" y="247" text-anchor="middle" fill="#94a3b8" font-size="11" class="mono">NIL</text>
+              <circle cx="165" cy="242" r="18" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="165" y="247" text-anchor="middle" fill="#94a3b8" font-size="11" class="mono">NIL</text>
+
+              <circle cx="255" cy="242" r="22" fill="#111827" stroke="#94a3b8" stroke-width="2.5"/>
+              <text x="255" y="249" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" class="mono">20</text>
+              <circle cx="355" cy="242" r="22" fill="#111827" stroke="#94a3b8" stroke-width="2.5"/>
+              <text x="355" y="249" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" class="mono">27</text>
+
+              <rect x="44" y="302" width="332" height="44" rx="10" fill="rgba(29,15,23,0.92)" stroke="rgba(245,158,11,0.4)"/>
+              <text x="210" y="329" text-anchor="middle" fill="#fde68a" font-size="13.5" font-weight="800" class="mono">최악의 경우에도 항상 O(log n) 보장!</text>
+            </svg>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:16px; font-size:13px; color:var(--text-muted);">
+          <span>키보드 <code class="inline">←</code> <code class="inline">→</code> 로 슬라이드 이동 · <code class="inline">M</code> 목차 · <code class="inline">F</code> 전체화면</span>
+          <span style="color:var(--amber-light); font-weight:700;">12 Slides · AVL &amp; Red-Black Interactive Simulators</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 2: 균형 탐색 트리의 필요성과 종류 ================= -->
+      <section class="slide" data-title="균형 탐색 트리의 필요성과 3대 종류">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">MOTIVATION</span> Self-Balancing Search Trees</div>
+            <h2 class="slide-title">균형 탐색 트리의 필요성과 3대 종류</h2>
+          </div>
+          <div class="slide-ref">통합본 p.108 ~ 111</div>
+        </div>
+        <div class="slide-body">
+          <div class="callout">
+            <strong>BST의 치명적 한계:</strong> 정렬된 데이터가 순차 삽입되면 편향(Skewed) 트리가 되어 <code class="inline">O(n)</code>으로 저하 → 삽입·삭제마다 <strong>스스로 높이를 균형 있게 유지</strong>하여 최악에도 <strong><code class="inline">O(log n)</code></strong>을 보장하는 트리!
+          </div>
+
+          <div class="grid-3 flex-1">
+            <!-- AVL -->
+            <div class="card" style="border-color:var(--amber-border);">
+              <div class="card-title"><span class="dot amber"></span>1. AVL 트리</div>
+              <div style="font-size:12px; color:#fde68a; font-family:var(--font-mono);">Adelson-Velsky &amp; Landis (1962)</div>
+              <ul class="bullet-list flex-1">
+                <li>모든 노드에서 좌/우 높이 차 <strong><code class="inline">|BF| ≤ 1</code></strong> 엄격 유지.</li>
+                <li>4가지 회전(<code class="inline">LL / RR / LR / RL</code>)으로 즉시 복원.</li>
+                <li><strong>장점:</strong> 높이가 가장 낮아 <strong>탐색 성능 최강</strong>.</li>
+                <li><strong>단점:</strong> 삽입·삭제 시 회전이 자주 발생.</li>
+              </ul>
+              <div class="callout amber" style="font-size:11.8px; padding:7px 10px;">읽기(탐색) 비중이 압도적으로 높은 시스템에 최적!</div>
+            </div>
+
+            <!-- 2-3 / B-Tree -->
+            <div class="card" style="border-color:rgba(6,182,212,0.4);">
+              <div class="card-title"><span class="dot cyan"></span>2. B-트리 계열 (2-3 / 2-3-4 / B+)</div>
+              <div style="font-size:12px; color:#67e8f9; font-family:var(--font-mono);">Multi-way Balanced Tree</div>
+              <ul class="bullet-list flex-1">
+                <li>한 노드에 여러 키를 저장하는 <strong>다진 탐색 트리</strong>.</li>
+                <li><strong>모든 리프가 항상 동일한 레벨</strong>(완전 균형).</li>
+                <li>오버플로우 시 <strong>Split(분할)</strong>, 언더플로우 시 <strong>Redistribute / Merge</strong>.</li>
+                <li><strong>높이가 매우 낮아</strong> 디스크 I/O 횟수 최소화.</li>
+              </ul>
+              <div class="callout cyan" style="font-size:11.8px; padding:7px 10px;">DB 인덱스(MySQL InnoDB B+트리), 파일시스템 표준!</div>
+            </div>
+
+            <!-- Red-Black -->
+            <div class="card" style="border-color:var(--accent-border);">
+              <div class="card-title"><span class="dot"></span>3. Red-Black 트리</div>
+              <div style="font-size:12px; color:#fda4af; font-family:var(--font-mono);">2-3-4 트리의 이진 트리 표현</div>
+              <ul class="bullet-list flex-1">
+                <li>노드에 <strong>Red / Black 1비트 색상</strong> 부여, 5가지 규칙 유지.</li>
+                <li>AVL보다 느슨한 균형 (최장 경로 ≤ 2 × 최단 경로).</li>
+                <li><strong>Restructuring(회전)</strong> + <strong>Recoloring(색 변경)</strong>.</li>
+                <li><strong>장점:</strong> 삽입·삭제 시 회전 횟수가 매우 적음!</li>
+              </ul>
+              <div class="callout" style="font-size:11.8px; padding:7px 10px;">Java <code class="inline">TreeMap</code>, C++ <code class="inline">std::map</code>, Linux 커널 표준!</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>2 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 3: AVL 트리 개념 & Balance Factor ================= -->
+      <section class="slide" data-title="AVL 트리 개념 &amp; 균형도 (Balance Factor)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">AVL TREE</span> Balance Factor</div>
+            <h2 class="slide-title">AVL 트리 개념 &amp; 균형도 (Balance Factor)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.112 ~ 118</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="callout amber">
+              <strong>균형도(BF) 공식:</strong> <code class="inline">BF(node) = height(node.left) - height(node.right)</code><br/>
+              <strong>AVL 조건:</strong> 모든 노드의 <code class="inline">BF ∈ {-1, 0, +1}</code> (즉, <code class="inline">|BF| ≤ 1</code>)
+            </div>
+            <div class="callout">
+              <strong>AVL 삽입 절차:</strong> ① BST 방식으로 삽입 → ② 삽입 위치에서 루트로 올라가며 조상 높이/BF 갱신 → ③ <strong>최초 <code class="inline">|BF| == 2</code> 노드에서 회전</strong> → ④ 높이/BF 재갱신!
+            </div>
+          </div>
+
+          <div class="grid-2 flex-1">
+            <!-- Valid AVL -->
+            <div class="card">
+              <div class="card-title"><span class="dot emerald"></span>정상 AVL 트리 (모든 노드 <code class="inline">|BF| ≤ 1</code>)</div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 500 300" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.5">
+                    <line x1="250" y1="52" x2="145" y2="140"/>
+                    <line x1="250" y1="52" x2="355" y2="140"/>
+                    <line x1="145" y1="140" x2="90" y2="230"/>
+                    <line x1="145" y1="140" x2="200" y2="230"/>
+                  </g>
+                  <!-- Root 30, h=3, BF=2-1=+1 -->
+                  <circle cx="250" cy="52" r="24" fill="#065f46" stroke="#34d399" stroke-width="2.5"/>
+                  <text x="250" y="58" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" class="mono">30</text>
+                  <rect x="280" y="34" width="66" height="24" rx="6" fill="rgba(16,185,129,0.2)" stroke="#10b981"/>
+                  <text x="313" y="50" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-weight="800" class="mono">BF=+1</text>
+
+                  <!-- 20, h=2, BF=0 -->
+                  <circle cx="145" cy="140" r="22" fill="#24131c" stroke="#10b981" stroke-width="2.2"/>
+                  <text x="145" y="146" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">20</text>
+                  <text x="102" y="128" fill="#6ee7b7" font-size="11.5" font-weight="800" class="mono">BF=0</text>
+
+                  <!-- 40, h=1, BF=0 -->
+                  <circle cx="355" cy="140" r="22" fill="#24131c" stroke="#10b981" stroke-width="2.2"/>
+                  <text x="355" y="146" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">40</text>
+                  <text x="396" y="128" fill="#6ee7b7" font-size="11.5" font-weight="800" class="mono">BF=0</text>
+
+                  <!-- 10, 25 -->
+                  <circle cx="90" cy="230" r="20" fill="#160a10" stroke="#64748b" stroke-width="2"/>
+                  <text x="90" y="236" text-anchor="middle" fill="#cbd5e1" font-size="14" class="mono">10</text>
+                  <text x="90" y="268" text-anchor="middle" fill="#94a3b8" font-size="11" class="mono">h=1, BF=0</text>
+
+                  <circle cx="200" cy="230" r="20" fill="#160a10" stroke="#64748b" stroke-width="2"/>
+                  <text x="200" y="236" text-anchor="middle" fill="#cbd5e1" font-size="14" class="mono">25</text>
+                  <text x="200" y="268" text-anchor="middle" fill="#94a3b8" font-size="11" class="mono">h=1, BF=0</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Unbalanced AVL -->
+            <div class="card" style="border-color:var(--accent-border);">
+              <div class="card-title"><span class="dot"></span>불균형 발생 (<code class="inline">BF = -2</code> → 회전 필요!)</div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 500 300" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.5">
+                    <line x1="170" y1="52" x2="265" y2="140" stroke="#f43f5e" stroke-width="3.2"/>
+                    <line x1="265" y1="140" x2="360" y2="230" stroke="#f43f5e" stroke-width="3.2"/>
+                  </g>
+                  <!-- F (BF=-2) -->
+                  <circle cx="170" cy="52" r="25" fill="rgba(244,63,94,0.3)" stroke="#f43f5e" stroke-width="3"/>
+                  <text x="170" y="59" text-anchor="middle" fill="#fff" font-size="17" font-weight="900" class="mono">F</text>
+                  <rect x="205" y="34" width="102" height="25" rx="6" fill="#e11d48"/>
+                  <text x="256" y="51" text-anchor="middle" fill="#fff" font-size="12" font-weight="900" class="mono">BF = 0-2 = -2!</text>
+
+                  <!-- G (BF=-1) -->
+                  <circle cx="265" cy="140" r="23" fill="#2d1823" stroke="#fbbf24" stroke-width="2.5"/>
+                  <text x="265" y="147" text-anchor="middle" fill="#fde68a" font-size="16" font-weight="800" class="mono">G</text>
+                  <text x="315" y="145" fill="#fbbf24" font-size="12" font-weight="800" class="mono">BF = -1</text>
+
+                  <!-- K (NEW) -->
+                  <circle cx="360" cy="230" r="22" fill="#f59e0b" stroke="#fde68a" stroke-width="2.5"/>
+                  <text x="360" y="237" text-anchor="middle" fill="#451a03" font-size="16" font-weight="900" class="mono">K</text>
+                  <text x="360" y="270" text-anchor="middle" fill="#fda4af" font-size="12" font-weight="800">RR 불균형 → rotate_left(F)!</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>3 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 4: AVL 4가지 회전 ================= -->
+      <section class="slide" data-title="AVL 트리 4가지 회전 (LL · RR · LR · RL)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">ROTATIONS</span> LL · RR · LR · RL</div>
+            <h2 class="slide-title">AVL 트리 4가지 회전 (LL · RR · LR · RL) &amp; 핵심 코드</h2>
+          </div>
+          <div class="slide-ref">통합본 p.119 ~ 128</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: 4 Rotations SVG Grid -->
+            <div class="grid-4">
+              <!-- LL -->
+              <div class="card" style="padding:10px 12px; gap:4px;">
+                <div style="font-size:12.5px; font-weight:800; color:#fbbf24;">① LL: <code class="inline">BF(A)&gt;1, BF(L)≥0</code> → <span style="color:#34d399;">rotate_right(A)</span></div>
+                <svg viewBox="0 0 300 138" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2">
+                    <line x1="85" y1="26" x2="52" y2="68"/><line x1="52" y1="68" x2="22" y2="112"/>
+                  </g>
+                  <circle cx="85" cy="26" r="15" fill="#e11d48"/><text x="85" y="31" text-anchor="middle" fill="#fff" font-size="12" font-weight="800" class="mono">A</text>
+                  <circle cx="52" cy="68" r="15" fill="#2d1823" stroke="#fbbf24" stroke-width="2"/><text x="52" y="73" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="800" class="mono">B</text>
+                  <circle cx="22" cy="112" r="14" fill="#160a10" stroke="#94a3b8"/><text x="22" y="117" text-anchor="middle" fill="#cbd5e1" font-size="12" class="mono">C</text>
+
+                  <text x="140" y="74" text-anchor="middle" fill="#fbbf24" font-size="18" font-weight="900">➔</text>
+
+                  <g stroke="#34d399" stroke-width="2.2">
+                    <line x1="225" y1="36" x2="188" y2="96"/><line x1="225" y1="36" x2="262" y2="96"/>
+                  </g>
+                  <circle cx="225" cy="36" r="16" fill="#065f46" stroke="#34d399" stroke-width="2"/><text x="225" y="41" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="900" class="mono">B</text>
+                  <circle cx="188" cy="96" r="15" fill="#160a10" stroke="#34d399"/><text x="188" y="101" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">C</text>
+                  <circle cx="262" cy="96" r="15" fill="#160a10" stroke="#34d399"/><text x="262" y="101" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">A</text>
+                </svg>
+              </div>
+
+              <!-- RR -->
+              <div class="card" style="padding:10px 12px; gap:4px;">
+                <div style="font-size:12.5px; font-weight:800; color:#fbbf24;">② RR: <code class="inline">BF(A)&lt;-1, BF(R)≤0</code> → <span style="color:#34d399;">rotate_left(A)</span></div>
+                <svg viewBox="0 0 300 138" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2">
+                    <line x1="26" y1="26" x2="59" y2="68"/><line x1="59" y1="68" x2="92" y2="112"/>
+                  </g>
+                  <circle cx="26" cy="26" r="15" fill="#e11d48"/><text x="26" y="31" text-anchor="middle" fill="#fff" font-size="12" font-weight="800" class="mono">A</text>
+                  <circle cx="59" cy="68" r="15" fill="#2d1823" stroke="#fbbf24" stroke-width="2"/><text x="59" y="73" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="800" class="mono">B</text>
+                  <circle cx="92" cy="112" r="14" fill="#160a10" stroke="#94a3b8"/><text x="92" y="117" text-anchor="middle" fill="#cbd5e1" font-size="12" class="mono">C</text>
+
+                  <text x="142" y="74" text-anchor="middle" fill="#fbbf24" font-size="18" font-weight="900">➔</text>
+
+                  <g stroke="#34d399" stroke-width="2.2">
+                    <line x1="225" y1="36" x2="188" y2="96"/><line x1="225" y1="36" x2="262" y2="96"/>
+                  </g>
+                  <circle cx="225" cy="36" r="16" fill="#065f46" stroke="#34d399" stroke-width="2"/><text x="225" y="41" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="900" class="mono">B</text>
+                  <circle cx="188" cy="96" r="15" fill="#160a10" stroke="#34d399"/><text x="188" y="101" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">A</text>
+                  <circle cx="262" cy="96" r="15" fill="#160a10" stroke="#34d399"/><text x="262" y="101" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">C</text>
+                </svg>
+              </div>
+
+              <!-- LR -->
+              <div class="card" style="padding:10px 12px; gap:4px;">
+                <div style="font-size:12.2px; font-weight:800; color:#fda4af;">③ LR: <code class="inline">BF(A)&gt;1, BF(L)&lt;0</code> → <span style="color:#67e8f9;">Left(B)→Right(A)</span></div>
+                <svg viewBox="0 0 300 138" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2">
+                    <line x1="82" y1="24" x2="36" y2="68"/><line x1="36" y1="68" x2="76" y2="112"/>
+                  </g>
+                  <circle cx="82" cy="24" r="15" fill="#e11d48"/><text x="82" y="29" text-anchor="middle" fill="#fff" font-size="12" font-weight="800" class="mono">A</text>
+                  <circle cx="36" cy="68" r="15" fill="#2d1823" stroke="#64748b" stroke-width="2"/><text x="36" y="73" text-anchor="middle" fill="#cbd5e1" font-size="12" class="mono">B</text>
+                  <circle cx="76" cy="112" r="15" fill="#f59e0b"/><text x="76" y="117" text-anchor="middle" fill="#451a03" font-size="12" font-weight="900" class="mono">C</text>
+
+                  <text x="138" y="74" text-anchor="middle" fill="#67e8f9" font-size="18" font-weight="900">➔</text>
+
+                  <g stroke="#34d399" stroke-width="2.2">
+                    <line x1="225" y1="36" x2="188" y2="96"/><line x1="225" y1="36" x2="262" y2="96"/>
+                  </g>
+                  <circle cx="225" cy="36" r="16" fill="#065f46" stroke="#34d399" stroke-width="2"/><text x="225" y="41" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="900" class="mono">C</text>
+                  <circle cx="188" cy="96" r="15" fill="#160a10" stroke="#34d399"/><text x="188" y="101" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">B</text>
+                  <circle cx="262" cy="96" r="15" fill="#160a10" stroke="#34d399"/><text x="262" y="101" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">A</text>
+                </svg>
+              </div>
+
+              <!-- RL -->
+              <div class="card" style="padding:10px 12px; gap:4px;">
+                <div style="font-size:12.2px; font-weight:800; color:#fda4af;">④ RL: <code class="inline">BF(A)&lt;-1, BF(R)&gt;0</code> → <span style="color:#67e8f9;">Right(B)→Left(A)</span></div>
+                <svg viewBox="0 0 300 138" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2">
+                    <line x1="36" y1="24" x2="84" y2="68"/><line x1="84" y1="68" x2="44" y2="112"/>
+                  </g>
+                  <circle cx="36" cy="24" r="15" fill="#e11d48"/><text x="36" y="29" text-anchor="middle" fill="#fff" font-size="12" font-weight="800" class="mono">A</text>
+                  <circle cx="84" cy="68" r="15" fill="#2d1823" stroke="#64748b" stroke-width="2"/><text x="84" y="73" text-anchor="middle" fill="#cbd5e1" font-size="12" class="mono">B</text>
+                  <circle cx="44" cy="112" r="15" fill="#f59e0b"/><text x="44" y="117" text-anchor="middle" fill="#451a03" font-size="12" font-weight="900" class="mono">C</text>
+
+                  <text x="138" y="74" text-anchor="middle" fill="#67e8f9" font-size="18" font-weight="900">➔</text>
+
+                  <g stroke="#34d399" stroke-width="2.2">
+                    <line x1="225" y1="36" x2="188" y2="96"/><line x1="225" y1="36" x2="262" y2="96"/>
+                  </g>
+                  <circle cx="225" cy="36" r="16" fill="#065f46" stroke="#34d399" stroke-width="2"/><text x="225" y="41" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="900" class="mono">C</text>
+                  <circle cx="188" cy="96" r="15" fill="#160a10" stroke="#34d399"/><text x="188" y="101" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">A</text>
+                  <circle cx="262" cy="96" r="15" fill="#160a10" stroke="#34d399"/><text x="262" y="101" text-anchor="middle" fill="#e2e8f0" font-size="12" class="mono">B</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right: rotate_right & balance Code -->
+            <div class="col-stack">
+              <div class="code-box">
+                <div class="code-head">
+                  <span>rotate_right(node) — 포인터 3줄 + 높이 갱신 순서!</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="kw">def</span> <span class="fn">rotate_right</span>(n):
+    t = n.left
+    n.left = t.right
+    t.right = n
+<span class="hl-line">    n.height = <span class="num">1</span> + <span class="fn">max</span>(<span class="fn">h</span>(n.left), <span class="fn">h</span>(n.right)) <span class="cm"># n 먼저!</span></span>
+<span class="hl-line">    t.height = <span class="num">1</span> + <span class="fn">max</span>(<span class="fn">h</span>(t.left), <span class="fn">h</span>(t.right)) <span class="cm"># t 나중!</span></span>
+    <span class="kw">return</span> t</pre>
+              </div>
+
+              <div class="code-box flex-1">
+                <div class="code-head">
+                  <span>balance(n) — 4가지 케이스 분기</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="kw">def</span> <span class="fn">balance</span>(n):
+    <span class="kw">if</span> <span class="fn">bf</span>(n) &gt; <span class="num">1</span>:               <span class="cm"># 왼쪽 과중</span>
+        <span class="kw">if</span> <span class="fn">bf</span>(n.left) &lt; <span class="num">0</span>:      <span class="cm"># LR</span>
+            n.left = <span class="fn">rotate_left</span>(n.left)
+        <span class="kw">return</span> <span class="fn">rotate_right</span>(n)  <span class="cm"># LL / LR</span>
+    <span class="kw">elif</span> <span class="fn">bf</span>(n) &lt; -<span class="num">1</span>:            <span class="cm"># 오른쪽 과중</span>
+        <span class="kw">if</span> <span class="fn">bf</span>(n.right) &gt; <span class="num">0</span>:     <span class="cm"># RL</span>
+            n.right = <span class="fn">rotate_right</span>(n.right)
+        <span class="kw">return</span> <span class="fn">rotate_left</span>(n)   <span class="cm"># RR / RL</span>
+    <span class="kw">return</span> n</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>4 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 5: [인터랙티브] AVL 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] AVL 트리 삽입 &amp; 회전 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB</span> AVL Insertion &amp; Rotation</div>
+            <h2 class="slide-title">[인터랙티브] AVL 트리 삽입 &amp; 회전 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">실시간 BF 배지 · LL/RR/LR/RL 자동 감지</div>
+        </div>
+        <div class="slide-body" style="gap:10px;">
+          <div class="sim-toolbar">
+            <div class="btn-group">
+              <input type="text" id="avlInput" class="sim-input" value="M" maxlength="4" aria-label="AVL 키 입력" placeholder="키"/>
+              <button class="sim-btn insert-btn" id="avlInsertBtn">+ 삽입 (숫자/문자)</button>
+            </div>
+            <div class="btn-group">
+              <button class="sim-btn amber-btn" id="avlLectureStepBtn">▶ 강의 예제 다음 삽입 (F→G→K→C→A→E→I)</button>
+              <button class="sim-btn" id="avlResetBtn">↺ 초기화</button>
+            </div>
+            <div class="btn-group">
+              <button class="sim-btn" id="avlShowBeforeBtn" disabled>회전 직전 보기</button>
+              <button class="sim-btn active" id="avlShowAfterBtn" disabled>회전 후 보기</button>
+            </div>
+          </div>
+
+          <div class="svg-stage flex-1" style="padding:8px;">
+            <svg id="avlSvg" viewBox="0 0 1180 350" width="100%" height="100%"></svg>
+            <div style="position:absolute; top:10px; right:12px; display:flex; gap:10px; font-size:11px; color:var(--text-muted); background:rgba(29,15,23,0.88); padding:4px 10px; border-radius:8px; border:1px solid var(--border);">
+              <span style="color:#34d399;">● |BF|≤1 정상</span>
+              <span style="color:#fb7185;">● |BF|=2 불균형!</span>
+              <span id="avlPresetProgress" style="color:var(--amber-light); font-family:var(--font-mono); font-weight:700;">강의 예제: 0 / 7</span>
+            </div>
+          </div>
+
+          <div class="step-log" id="avlLog">[강의 예제 다음 삽입]을 눌러 F → G → K → C → A → E → I 순서로 삽입하며 LL/RR/LR/RL 회전을 직접 확인하세요!</div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>5 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 6: 2-3 트리 개념 & 삽입 (Split) ================= -->
+      <section class="slide" data-title="2-3 트리 개념 &amp; 삽입 (Split 연산)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">2-3 TREE</span> Multi-way Search &amp; Split</div>
+            <h2 class="slide-title">2-3 트리 개념 &amp; 삽입 (Split 분할 연산)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.131 ~ 144</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="card">
+              <div class="card-title"><span class="dot cyan"></span>2-3 트리 정의 (차수 m = 3 B-트리)</div>
+              <ul class="bullet-list">
+                <li><strong>모든 리프가 동일 레벨</strong>에 있는 완전 균형 다진 탐색 트리.</li>
+                <li><strong>2-노드:</strong> 키 1개(<code class="inline">a</code>), 자식 2개 (<code class="inline">p &lt; a &lt; q</code>).</li>
+                <li><strong>3-노드:</strong> 키 2개(<code class="inline">a, b</code>), 자식 3개 (<code class="inline">p &lt; a &lt; q &lt; b &lt; r</code>).</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="dot amber"></span>삽입 &amp; 분할(Split) 규칙</div>
+              <ul class="bullet-list">
+                <li>항상 <strong>리프 노드</strong>에 삽입 → 키가 3개(오버플로우)가 되면 <strong>가운데 값을 부모로 승격(Promote)</strong>, 좌·우 값은 두 노드로 분할!</li>
+                <li>루트까지 분할이 전파되면 <strong>새 루트가 생기며 트리가 위로 성장</strong>!</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Split Diagram + Final Result Tree SVG -->
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot"></span>오버플로우 분할(Split) 원리 &amp; 강의 실습 최종 트리 (<code class="inline">13,7,24,15,4,29,20,16,19,1,5,22,17</code>)</div>
+            <div class="svg-stage flex-1" style="padding:8px;">
+              <svg viewBox="0 0 1160 285" width="100%" height="100%">
+                <!-- Left: Split Principle -->
+                <g transform="translate(16, 18)">
+                  <rect x="0" y="0" width="380" height="248" rx="11" fill="#1d0f17" stroke="rgba(245,158,11,0.4)"/>
+                  <text x="190" y="25" text-anchor="middle" fill="#fbbf24" font-size="13.5" font-weight="800">오버플로우 → Split (가운데 값 승격!)</text>
+
+                  <!-- Overflow 4-node -->
+                  <rect x="108" y="46" width="164" height="38" rx="8" fill="rgba(244,63,94,0.22)" stroke="#f43f5e" stroke-width="2"/>
+                  <text x="136" y="70" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="800" class="mono">7</text>
+                  <line x1="162" y1="46" x2="162" y2="84" stroke="#f43f5e"/>
+                  <text x="190" y="70" text-anchor="middle" fill="#fbbf24" font-size="16" font-weight="900" class="mono">13</text>
+                  <line x1="218" y1="46" x2="218" y2="84" stroke="#f43f5e"/>
+                  <text x="245" y="70" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="800" class="mono">24</text>
+
+                  <text x="190" y="114" text-anchor="middle" fill="#fbbf24" font-size="16" font-weight="900">⬇ 가운데 13 승격!</text>
+
+                  <!-- After Split -->
+                  <line x1="190" y1="164" x2="115" y2="212" stroke="#34d399" stroke-width="2.2"/>
+                  <line x1="190" y1="164" x2="265" y2="212" stroke="#34d399" stroke-width="2.2"/>
+                  <rect x="160" y="132" width="60" height="34" rx="8" fill="#065f46" stroke="#34d399" stroke-width="2"/>
+                  <text x="190" y="154" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" class="mono">13</text>
+                  <rect x="85" y="196" width="60" height="34" rx="8" fill="#24131c" stroke="#34d399" stroke-width="1.8"/>
+                  <text x="115" y="218" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="800" class="mono">7</text>
+                  <rect x="235" y="196" width="60" height="34" rx="8" fill="#24131c" stroke="#34d399" stroke-width="1.8"/>
+                  <text x="265" y="218" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="800" class="mono">24</text>
+                </g>
+
+                <!-- Right: Lecture Practice Final 2-3 Tree -->
+                <g transform="translate(415, 18)">
+                  <rect x="0" y="0" width="730" height="248" rx="11" fill="#1d0f17" stroke="rgba(6,182,212,0.4)"/>
+                  <text x="365" y="24" text-anchor="middle" fill="#67e8f9" font-size="13.5" font-weight="800">강의 실습 최종 2-3 트리 (13개 키 · 모든 리프 동일 레벨 3!)</text>
+
+                  <!-- Edges -->
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="365" y1="68" x2="185" y2="122"/>
+                    <line x1="365" y1="68" x2="545" y2="122"/>
+                    <!-- Left subtree leaves -->
+                    <line x1="150" y1="156" x2="68" y2="202"/>
+                    <line x1="185" y1="156" x2="185" y2="202"/>
+                    <line x1="220" y1="156" x2="298" y2="202"/>
+                    <!-- Right subtree leaves -->
+                    <line x1="510" y1="156" x2="430" y2="202"/>
+                    <line x1="545" y1="156" x2="555" y2="202"/>
+                    <line x1="580" y1="156" x2="660" y2="202"/>
+                  </g>
+
+                  <!-- Level 1: [16] -->
+                  <rect x="335" y="40" width="60" height="32" rx="8" fill="#0891b2" stroke="#67e8f9" stroke-width="2"/>
+                  <text x="365" y="61" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" class="mono">16</text>
+
+                  <!-- Level 2: [4 | 13] and [20 | 24] -->
+                  <rect x="135" y="122" width="100" height="34" rx="8" fill="#2d1823" stroke="#fbbf24" stroke-width="2"/>
+                  <line x1="185" y1="122" x2="185" y2="156" stroke="#fbbf24"/>
+                  <text x="160" y="144" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800" class="mono">4</text>
+                  <text x="210" y="144" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800" class="mono">13</text>
+
+                  <rect x="495" y="122" width="100" height="34" rx="8" fill="#2d1823" stroke="#fbbf24" stroke-width="2"/>
+                  <line x1="545" y1="122" x2="545" y2="156" stroke="#fbbf24"/>
+                  <text x="520" y="144" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800" class="mono">20</text>
+                  <text x="570" y="144" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800" class="mono">24</text>
+
+                  <!-- Level 3 Leaves: [1], [5|7], [15], [17|19], [22], [29] -->
+                  <rect x="38" y="200" width="58" height="32" rx="7" fill="#160a10" stroke="#64748b" stroke-width="1.8"/><text x="67" y="221" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">1</text>
+
+                  <rect x="138" y="200" width="94" height="32" rx="7" fill="#160a10" stroke="#64748b" stroke-width="1.8"/><line x1="185" y1="200" x2="185" y2="232" stroke="#475569"/>
+                  <text x="161" y="221" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">5</text>
+                  <text x="208" y="221" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">7</text>
+
+                  <rect x="268" y="200" width="58" height="32" rx="7" fill="#160a10" stroke="#64748b" stroke-width="1.8"/><text x="297" y="221" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">15</text>
+
+                  <rect x="383" y="200" width="94" height="32" rx="7" fill="#160a10" stroke="#64748b" stroke-width="1.8"/><line x1="430" y1="200" x2="430" y2="232" stroke="#475569"/>
+                  <text x="406" y="221" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">17</text>
+                  <text x="453" y="221" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">19</text>
+
+                  <rect x="526" y="200" width="58" height="32" rx="7" fill="#160a10" stroke="#64748b" stroke-width="1.8"/><text x="555" y="221" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">22</text>
+
+                  <rect x="630" y="200" width="58" height="32" rx="7" fill="#160a10" stroke="#64748b" stroke-width="1.8"/><text x="659" y="221" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">29</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>6 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 7: 2-3 트리 삭제 (Redistribute & Merge) ================= -->
+      <section class="slide" data-title="2-3 트리 삭제 연산 (Redistribute &amp; Merge)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">2-3 DELETE</span> Redistribute vs Merge</div>
+            <h2 class="slide-title">2-3 트리 삭제 연산 (Redistribute &amp; Merge)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.145 ~ 154</div>
+        </div>
+        <div class="slide-body">
+          <div class="callout amber" style="flex-shrink:0;">
+            <strong>대원칙:</strong> 내부 노드 삭제는 <strong>Predecessor 또는 Successor와 교환한 뒤 항상 단말(Leaf)에서 삭제</strong>합니다!
+          </div>
+
+          <div class="grid-3" style="flex-shrink:0;">
+            <div class="card" style="padding:11px 14px;">
+              <div class="card-title" style="font-size:13.5px;"><span class="dot emerald"></span>① 3-노드 (키 2개)</div>
+              <div style="font-size:12.2px; color:var(--text-sub);">키가 2개이므로 해당 키만 <strong>그냥 삭제</strong>하면 끝! (예: <code class="inline">3</code> 삭제)</div>
+            </div>
+            <div class="card" style="padding:11px 14px; border-color:var(--amber-border);">
+              <div class="card-title" style="font-size:13.5px;"><span class="dot amber"></span>② 형제에 키 2개 → 재분배</div>
+              <div style="font-size:12.2px; color:var(--text-sub);"><strong>반드시 부모를 거쳐</strong> 형제 키를 빌려옴 (부모 내려오고 형제 올라감!).</div>
+            </div>
+            <div class="card" style="padding:11px 14px; border-color:var(--accent-border);">
+              <div class="card-title" style="font-size:13.5px;"><span class="dot"></span>③ 형제도 키 1개 → 병합</div>
+              <div style="font-size:12.2px; color:var(--text-sub);"><strong>부모 키를 내려 형제와 합침</strong> (부모가 비면 위로 재귀 전파!).</div>
+            </div>
+          </div>
+
+          <!-- Lecture Practice Delete 3 -> 4 -> 20 -> 19 SVG -->
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot"></span>강의 실습 핵심 단계 시각화 (<code class="inline">3 → 4 → 20 → 19</code> 삭제 흐름)</div>
+            <div class="svg-stage flex-1" style="padding:8px;">
+              <svg viewBox="0 0 1160 245" width="100%" height="100%">
+                <!-- Case A: Redistribute (Delete 4) -->
+                <g transform="translate(14, 14)">
+                  <rect x="0" y="0" width="555" height="216" rx="11" fill="#1d0f17" stroke="rgba(245,158,11,0.4)"/>
+                  <text x="277" y="24" text-anchor="middle" fill="#fbbf24" font-size="13.5" font-weight="800">재분배 (Redistribute): 단말 [4] 삭제 → 형제 [6 | 7]에서 부모 [5] 거쳐 빌림</text>
+
+                  <!-- Before -->
+                  <line x1="120" y1="74" x2="65" y2="142" stroke="#475569" stroke-width="2"/>
+                  <line x1="120" y1="74" x2="175" y2="142" stroke="#475569" stroke-width="2"/>
+                  <rect x="92" y="48" width="56" height="32" rx="7" fill="#2d1823" stroke="#fbbf24" stroke-width="2"/><text x="120" y="69" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800" class="mono">5</text>
+                  <rect x="37" y="138" width="56" height="32" rx="7" fill="rgba(244,63,94,0.25)" stroke="#f43f5e" stroke-dasharray="4 3"/><text x="65" y="159" text-anchor="middle" fill="#fda4af" font-size="14" font-weight="800" class="mono">4✕</text>
+                  <rect x="133" y="138" width="84" height="32" rx="7" fill="#24131c" stroke="#34d399" stroke-width="2"/><line x1="175" y1="138" x2="175" y2="170" stroke="#34d399"/>
+                  <text x="154" y="159" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="800" class="mono">6</text>
+                  <text x="196" y="159" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="800" class="mono">7</text>
+
+                  <text x="268" y="120" text-anchor="middle" fill="#fbbf24" font-size="22" font-weight="900">➔</text>
+
+                  <!-- After -->
+                  <line x1="420" y1="74" x2="365" y2="142" stroke="#34d399" stroke-width="2.2"/>
+                  <line x1="420" y1="74" x2="475" y2="142" stroke="#34d399" stroke-width="2.2"/>
+                  <rect x="392" y="48" width="56" height="32" rx="7" fill="#065f46" stroke="#34d399" stroke-width="2"/><text x="420" y="69" text-anchor="middle" fill="#fff" font-size="14" font-weight="900" class="mono">6</text>
+                  <rect x="337" y="138" width="56" height="32" rx="7" fill="#2d1823" stroke="#fbbf24" stroke-width="2"/><text x="365" y="159" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800" class="mono">5</text>
+                  <rect x="447" y="138" width="56" height="32" rx="7" fill="#160a10" stroke="#64748b" stroke-width="1.8"/><text x="475" y="159" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700" class="mono">7</text>
+                  <text x="277" y="200" text-anchor="middle" fill="#cbd5e1" font-size="12">형제 6이 부모로 승격, 기존 부모 5가 빈 자리에 내려옴! (높이 유지)</text>
+                </g>
+
+                <!-- Case B: Merge (Delete 19) -->
+                <g transform="translate(590, 14)">
+                  <rect x="0" y="0" width="555" height="216" rx="11" fill="#1d0f17" stroke="rgba(244,63,94,0.45)"/>
+                  <text x="277" y="24" text-anchor="middle" fill="#fda4af" font-size="13.5" font-weight="800">병합 (Merge): 단말 [19] 삭제 → 형제 [22]도 키 1개 → 부모 [20] 내려 합침</text>
+
+                  <!-- Before -->
+                  <line x1="120" y1="74" x2="65" y2="142" stroke="#475569" stroke-width="2"/>
+                  <line x1="120" y1="74" x2="175" y2="142" stroke="#475569" stroke-width="2"/>
+                  <rect x="76" y="48" width="88" height="32" rx="7" fill="#2d1823" stroke="#fbbf24" stroke-width="2"/><line x1="120" y1="48" x2="120" y2="80" stroke="#fbbf24"/>
+                  <text x="98" y="69" text-anchor="middle" fill="#fbbf24" font-size="13.5" font-weight="800" class="mono">20</text>
+                  <text x="142" y="69" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="800" class="mono">24</text>
+                  <rect x="37" y="138" width="56" height="32" rx="7" fill="rgba(244,63,94,0.25)" stroke="#f43f5e" stroke-dasharray="4 3"/><text x="65" y="159" text-anchor="middle" fill="#fda4af" font-size="13.5" font-weight="800" class="mono">19✕</text>
+                  <rect x="147" y="138" width="56" height="32" rx="7" fill="#160a10" stroke="#64748b" stroke-width="1.8"/><text x="175" y="159" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="700" class="mono">22</text>
+
+                  <text x="268" y="120" text-anchor="middle" fill="#fb7185" font-size="22" font-weight="900">➔</text>
+
+                  <!-- After -->
+                  <line x1="420" y1="74" x2="420" y2="138" stroke="#fb7185" stroke-width="2.4"/>
+                  <rect x="392" y="48" width="56" height="32" rx="7" fill="#24131c" stroke="#94a3b8" stroke-width="2"/><text x="420" y="69" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="800" class="mono">24</text>
+                  <rect x="374" y="138" width="92" height="32" rx="7" fill="rgba(244,63,94,0.2)" stroke="#fb7185" stroke-width="2.2"/><line x1="420" y1="138" x2="420" y2="170" stroke="#fb7185"/>
+                  <text x="397" y="159" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="900" class="mono">20</text>
+                  <text x="443" y="159" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" class="mono">22</text>
+                  <text x="277" y="200" text-anchor="middle" fill="#cbd5e1" font-size="12">부모 20이 내려와 형제 22와 [20|22]로 병합! (부모 비면 위로 전파)</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>7 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 8: Red-Black 트리 개념 & 5가지 규칙 ================= -->
+      <section class="slide" data-title="Red-Black 트리 개념 &amp; 5가지 불변 규칙">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">RED-BLACK TREE</span> 5 Invariant Properties</div>
+            <h2 class="slide-title">Red-Black 트리 개념 &amp; 5가지 규칙 (암기 필수!)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.155 ~ 162</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: 5 Rules + Insertion Rule -->
+            <div class="col-stack">
+              <div class="card flex-1">
+                <div class="card-title"><span class="dot"></span>Red-Black 트리 5가지 불변 규칙</div>
+                <ul class="bullet-list" style="gap:9px; font-size:13.3px;">
+                  <li><strong>규칙 1:</strong> 모든 노드는 <strong>Red</strong> 또는 <strong>Black</strong> 색상을 가진다.</li>
+                  <li><strong>규칙 2:</strong> <strong>루트(Root)</strong> 노드는 항상 <strong>Black</strong>이다.</li>
+                  <li><strong>규칙 3:</strong> 모든 <strong>NIL(None 리프)</strong> 노드는 <strong>Black</strong>으로 취급한다.</li>
+                  <li><strong>규칙 4 (No Double Red):</strong> Red 노드의 자식은 반드시 <strong>Black</strong>이다. (Red가 연속 불가!)</li>
+                  <li><strong>규칙 5 (Black-Height 동일):</strong> 임의의 노드에서 모든 리프(NIL)로 가는 경로의 <strong>Black 노드 개수는 동일</strong>하다.</li>
+                </ul>
+              </div>
+
+              <div class="callout amber">
+                <strong>💡 새 노드는 왜 항상 <span style="color:#fb7185;">Red</span>로 삽입할까?</strong><br/>
+                Black으로 삽입하면 즉시 <strong>규칙 5(Black-Height)</strong>가 깨져 복구가 복잡합니다. <strong>Red로 삽입</strong>하면 규칙 5는 자동 유지되고, <strong>규칙 4(Double Red)</strong>만 해결하면 됩니다!
+              </div>
+            </div>
+
+            <!-- Right: Valid RB Tree + Black-Height SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot emerald"></span>올바른 Red-Black 트리 &amp; Black-Height(BH = 2) 검증</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 540 375" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.5">
+                    <line x1="270" y1="52" x2="150" y2="135"/>
+                    <line x1="270" y1="52" x2="390" y2="135"/>
+                    <line x1="150" y1="135" x2="95" y2="215"/>
+                    <line x1="150" y1="135" x2="205" y2="215"/>
+                    <line x1="390" y1="135" x2="335" y2="215"/>
+                    <line x1="390" y1="135" x2="445" y2="215"/>
+                    <line x1="335" y1="215" x2="300" y2="285"/>
+                    <line x1="335" y1="215" x2="370" y2="285"/>
+                  </g>
+
+                  <!-- Root 15 (B) -->
+                  <circle cx="270" cy="52" r="24" fill="#111827" stroke="#e2e8f0" stroke-width="2.8"/>
+                  <text x="270" y="59" text-anchor="middle" fill="#fff" font-size="16" font-weight="900" class="mono">15</text>
+                  <text x="312" y="45" fill="#94a3b8" font-size="11.5" font-weight="700" class="mono">Root=B</text>
+
+                  <!-- 7 (B), 22 (R) -->
+                  <circle cx="150" cy="135" r="22" fill="#111827" stroke="#94a3b8" stroke-width="2.4"/>
+                  <text x="150" y="142" text-anchor="middle" fill="#fff" font-size="15.5" font-weight="800" class="mono">7</text>
+
+                  <circle cx="390" cy="135" r="22" fill="#e11d48" stroke="#fda4af" stroke-width="2.6"/>
+                  <text x="390" y="142" text-anchor="middle" fill="#fff" font-size="15.5" font-weight="800" class="mono">22</text>
+
+                  <!-- NIL under 7 -->
+                  <rect x="75" y="200" width="40" height="24" rx="5" fill="#0f172a" stroke="#64748b"/><text x="95" y="216" text-anchor="middle" fill="#94a3b8" font-size="10.5" class="mono">NIL</text>
+                  <rect x="185" y="200" width="40" height="24" rx="5" fill="#0f172a" stroke="#64748b"/><text x="205" y="216" text-anchor="middle" fill="#94a3b8" font-size="10.5" class="mono">NIL</text>
+
+                  <!-- 20 (B), 27 (B) -->
+                  <circle cx="335" cy="215" r="21" fill="#111827" stroke="#94a3b8" stroke-width="2.4"/>
+                  <text x="335" y="221" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">20</text>
+                  <circle cx="445" cy="215" r="21" fill="#111827" stroke="#94a3b8" stroke-width="2.4"/>
+                  <text x="445" y="221" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">27</text>
+
+                  <!-- 17 (R) under 20, NIL -->
+                  <circle cx="300" cy="285" r="19" fill="#e11d48" stroke="#fda4af" stroke-width="2.4"/>
+                  <text x="300" y="291" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" class="mono">17</text>
+                  <rect x="350" y="273" width="40" height="24" rx="5" fill="#0f172a" stroke="#64748b"/><text x="370" y="289" text-anchor="middle" fill="#94a3b8" font-size="10.5" class="mono">NIL</text>
+
+                  <!-- Black-Height Summary Banner -->
+                  <rect x="18" y="324" width="504" height="38" rx="9" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.4)"/>
+                  <text x="270" y="348" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="800">모든 루트→NIL 경로의 Black 노드 수 동일! (15→7→NIL: 2개 · 15→22→20→17→NIL: 2개)</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>8 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 9: RB 삽입 Restructuring vs Recoloring ================= -->
+      <section class="slide" data-title="Red-Black 트리 삽입: Restructuring vs Recoloring">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">RB INSERT</span> Double Red Resolution</div>
+            <h2 class="slide-title">Red-Black 트리 삽입: Restructuring vs Recoloring</h2>
+          </div>
+          <div class="slide-ref">통합본 p.163 ~ 174</div>
+        </div>
+        <div class="slide-body">
+          <div class="callout amber" style="flex-shrink:0;">
+            <strong>Double Red 발생 시 판단 기준:</strong> 오직 <strong>삼촌(Uncle, <code class="inline">u</code>) 노드의 색</strong>만 확인하면 됩니다!
+          </div>
+
+          <div class="grid-2 flex-1">
+            <!-- Case A: Restructuring (Uncle = Black) -->
+            <div class="card" style="border-color:var(--accent-border);">
+              <div class="card-title"><span class="dot"></span>Case A. Uncle == Black (또는 NIL) → Restructuring</div>
+              <ul class="bullet-list" style="font-size:12.4px;">
+                <li><strong>직관적 해법:</strong> <code class="inline">나(n), 부모(p), 조상(g)</code> 3개 키를 오름차순 정렬 → <strong>가운데 값을 Black 부모</strong>, 양쪽을 <strong>Red 자식</strong>으로 배치!</li>
+                <li><strong>회전 해법:</strong> LL/RR/LR/RL 회전 후 <code class="inline">g</code>와 <code class="inline">p</code> 색상 교환 → <strong>즉시 종료 (위로 전파 없음!)</strong></li>
+              </ul>
+              <div class="svg-stage flex-1" style="padding:6px;">
+                <svg viewBox="0 0 500 220" width="100%" height="100%">
+                  <!-- Before -->
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="115" y1="36" x2="65" y2="98"/><line x1="115" y1="36" x2="165" y2="98"/>
+                    <line x1="65" y1="98" x2="32" y2="164" stroke="#f43f5e" stroke-width="3"/>
+                  </g>
+                  <circle cx="115" cy="36" r="19" fill="#111827" stroke="#94a3b8" stroke-width="2"/><text x="115" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">g</text>
+                  <circle cx="65" cy="98" r="19" fill="#e11d48" stroke="#fda4af" stroke-width="2.4"/><text x="65" y="104" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">p</text>
+                  <circle cx="165" cy="98" r="19" fill="#111827" stroke="#64748b" stroke-width="2"/><text x="165" y="104" text-anchor="middle" fill="#cbd5e1" font-size="12" class="mono">u(B)</text>
+                  <circle cx="32" cy="164" r="19" fill="#e11d48" stroke="#fbbf24" stroke-width="2.6"/><text x="32" y="170" text-anchor="middle" fill="#fff" font-size="13" font-weight="900" class="mono">n</text>
+
+                  <text x="235" y="108" text-anchor="middle" fill="#fbbf24" font-size="22" font-weight="900">➔</text>
+
+                  <!-- After -->
+                  <g stroke="#34d399" stroke-width="2.4">
+                    <line x1="375" y1="52" x2="315" y2="128"/><line x1="375" y1="52" x2="435" y2="128"/>
+                    <line x1="435" y1="128" x2="472" y2="186" stroke="#475569" stroke-width="2"/>
+                  </g>
+                  <circle cx="375" cy="52" r="21" fill="#111827" stroke="#34d399" stroke-width="2.8"/><text x="375" y="58" text-anchor="middle" fill="#fff" font-size="14" font-weight="900" class="mono">p(B)</text>
+                  <circle cx="315" cy="128" r="20" fill="#e11d48" stroke="#fda4af" stroke-width="2.4"/><text x="315" y="134" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800" class="mono">n(R)</text>
+                  <circle cx="435" cy="128" r="20" fill="#e11d48" stroke="#fda4af" stroke-width="2.4"/><text x="435" y="134" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800" class="mono">g(R)</text>
+                  <circle cx="472" cy="186" r="16" fill="#111827" stroke="#64748b"/><text x="472" y="191" text-anchor="middle" fill="#94a3b8" font-size="11" class="mono">u</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Case B: Recoloring (Uncle = Red) -->
+            <div class="card" style="border-color:var(--amber-border);">
+              <div class="card-title"><span class="dot amber"></span>Case B. Uncle == Red → Recoloring (회전 없음!)</div>
+              <ul class="bullet-list" style="font-size:12.4px;">
+                <li><strong>색상 반전:</strong> <code class="inline">부모(p)</code>와 <code class="inline">삼촌(u)</code>을 <strong>Black</strong>, <code class="inline">조상(g)</code>을 <strong>Red</strong>로 변경.</li>
+                <li><code class="inline">g</code>가 루트면 다시 <strong>Black</strong>으로; 아니면 <code class="inline">g</code>에서 Double Red 재검사 (<strong>위로 전파 가능!</strong>).</li>
+              </ul>
+              <div class="svg-stage flex-1" style="padding:6px;">
+                <svg viewBox="0 0 500 220" width="100%" height="100%">
+                  <!-- Before -->
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="115" y1="36" x2="65" y2="98"/><line x1="115" y1="36" x2="165" y2="98"/>
+                    <line x1="65" y1="98" x2="32" y2="164" stroke="#f43f5e" stroke-width="3"/>
+                  </g>
+                  <circle cx="115" cy="36" r="19" fill="#111827" stroke="#94a3b8" stroke-width="2"/><text x="115" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">g</text>
+                  <circle cx="65" cy="98" r="19" fill="#e11d48" stroke="#fda4af" stroke-width="2.4"/><text x="65" y="104" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">p</text>
+                  <circle cx="165" cy="98" r="19" fill="#e11d48" stroke="#fbbf24" stroke-width="2.6"/><text x="165" y="104" text-anchor="middle" fill="#fff" font-size="12" font-weight="800" class="mono">u(R)</text>
+                  <circle cx="32" cy="164" r="19" fill="#e11d48" stroke="#fbbf24" stroke-width="2.6"/><text x="32" y="170" text-anchor="middle" fill="#fff" font-size="13" font-weight="900" class="mono">n</text>
+
+                  <text x="235" y="108" text-anchor="middle" fill="#fbbf24" font-size="22" font-weight="900">➔</text>
+
+                  <!-- After -->
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="375" y1="36" x2="325" y2="98"/><line x1="375" y1="36" x2="425" y2="98"/>
+                    <line x1="325" y1="98" x2="292" y2="164"/>
+                  </g>
+                  <circle cx="375" cy="36" r="20" fill="#e11d48" stroke="#fbbf24" stroke-width="2.6"/><text x="375" y="42" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="900" class="mono">g(R)</text>
+                  <circle cx="325" cy="98" r="20" fill="#111827" stroke="#34d399" stroke-width="2.5"/><text x="325" y="104" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="800" class="mono">p(B)</text>
+                  <circle cx="425" cy="98" r="20" fill="#111827" stroke="#34d399" stroke-width="2.5"/><text x="425" y="104" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="800" class="mono">u(B)</text>
+                  <circle cx="292" cy="164" r="19" fill="#e11d48" stroke="#fda4af" stroke-width="2.2"/><text x="292" y="170" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">n(R)</text>
+                  <text x="375" y="204" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="700">g가 루트면 Black으로! 아니면 g에서 재검사</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>9 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 10: [인터랙티브] Red-Black 트리 삽입 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] Red-Black 트리 삽입 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB</span> Red-Black Tree Simulator</div>
+            <h2 class="slide-title">[인터랙티브] Red-Black 트리 삽입 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">Restructuring / Recoloring · Black-Height 자동 검증</div>
+        </div>
+        <div class="slide-body" style="gap:10px;">
+          <div class="sim-toolbar">
+            <div class="btn-group">
+              <input type="number" id="rbInput" class="sim-input" value="16" min="-99" max="999" aria-label="RB 키 입력"/>
+              <button class="sim-btn insert-btn" id="rbInsertBtn">+ 삽입 (Red)</button>
+            </div>
+            <div class="btn-group">
+              <button class="sim-btn amber-btn" id="rbPresetStepBtn">▶ 강의 실습 다음 삽입 (15→7→22→20→27→17)</button>
+              <button class="sim-btn" id="rbNilToggleBtn">NIL 리프 표시: OFF</button>
+              <button class="sim-btn" id="rbResetBtn">↺ 초기화</button>
+            </div>
+          </div>
+
+          <div class="svg-stage flex-1" style="padding:8px;">
+            <svg id="rbSvg" viewBox="0 0 1180 350" width="100%" height="100%"></svg>
+            <div style="position:absolute; top:10px; right:12px; display:flex; gap:10px; font-size:11.5px; background:rgba(29,15,23,0.9); padding:5px 11px; border-radius:8px; border:1px solid var(--border);">
+              <span id="rbBhBadge" style="color:#34d399; font-weight:800; font-family:var(--font-mono);">✅ Black-Height = 0</span>
+              <span id="rbPresetProgress" style="color:var(--amber-light); font-family:var(--font-mono); font-weight:700;">실습: 0 / 6</span>
+            </div>
+          </div>
+
+          <div class="step-log" id="rbLog">[강의 실습 다음 삽입]을 눌러 15 → 7 → 22 → 20 → 27 → 17을 삽입하고, 추가로 16을 넣어 Restructuring도 테스트해보세요!</div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>10 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 11: RB 삭제 — Double Black 해결 핵심 ================= -->
+      <section class="slide" data-title="Red-Black 트리 삭제 — Double Black 해결 핵심">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">RB DELETE</span> Double Black Resolution</div>
+            <h2 class="slide-title">Red-Black 트리 삭제 — Double Black 해결 핵심</h2>
+          </div>
+          <div class="slide-ref">통합본 p.175 ~ 188</div>
+        </div>
+        <div class="slide-body">
+          <!-- Top: 3 Basic Cases -->
+          <div class="grid-3" style="flex-shrink:0;">
+            <div class="callout emerald" style="padding:8px 11px; font-size:12px;">
+              <strong>① 제거 노드 = Red:</strong><br/>그냥 삭제 끝! (BH 변화 없음)
+            </div>
+            <div class="callout amber" style="padding:8px 11px; font-size:12px;">
+              <strong>② 제거 Black + 자식 Red:</strong><br/>자식을 Black으로 칠하고 대체 끝!
+            </div>
+            <div class="callout" style="padding:8px 11px; font-size:12px;">
+              <strong>③ 제거 Black + 자식 Black(NIL):</strong><br/><strong>Double Black</strong> 발생 → 4대 패턴 해결!
+            </div>
+          </div>
+
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: 4 Patterns Table -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>Double Black 해결 4대 패턴 (<code class="inline">d</code>=왼쪽 자식, 형제 <code class="inline">s</code>, 조카 <code class="inline">L, R</code>)</div>
+              <table class="styled-table" style="font-size:12px;">
+                <thead>
+                  <tr><th style="width:17%;">케이스</th><th style="width:31%;">조건 (<code class="inline">p, s, L, R</code>)</th><th style="width:52%;">해결 동작 &amp; 결과</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong style="color:#34d399;">Case 1-1</strong></td>
+                    <td class="mono" style="font-family:var(--font-mono);">p=R, s=B, L=B, R=B</td>
+                    <td><code class="inline">p→B, s→R</code> (색 교환) → <strong>즉시 종료!</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color:#fbbf24;">Case 2-1</strong></td>
+                    <td class="mono" style="font-family:var(--font-mono);">p=B, s=B, L=B, R=B</td>
+                    <td><code class="inline">s→R</code>, Double Black을 <strong><code class="inline">p</code>로 위로 전파</strong> (재귀)</td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color:#67e8f9;">Case *-2</strong></td>
+                    <td class="mono" style="font-family:var(--font-mono);">s=B, 먼 조카 R=Red</td>
+                    <td><code class="inline">p↔s</code> 색 교환, <code class="inline">R→B</code>, <code class="inline">rotate_left(p)</code> → <strong>종료!</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color:#c4b5fd;">Case *-3</strong></td>
+                    <td class="mono" style="font-family:var(--font-mono);">s=B, 가까운 L=Red, R=B</td>
+                    <td><code class="inline">L↔s</code> 색 교환, <code class="inline">rotate_right(s)</code> → <strong>Case *-2 변환!</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color:#fda4af;">Case 2-4</strong></td>
+                    <td class="mono" style="font-family:var(--font-mono);">p=B, 형제 s=Red</td>
+                    <td><code class="inline">p↔s</code> 색 교환, <code class="inline">rotate_left(p)</code> → <strong>1-1/*-2/*-3 변환!</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Right: State Transition Flow SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot amber"></span>Double Black 상태 전이 흐름도</div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 430 330" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrDb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+                    </marker>
+                  </defs>
+                  <!-- Case 2-4 -->
+                  <rect x="135" y="14" width="160" height="44" rx="10" fill="rgba(244,63,94,0.22)" stroke="#f43f5e" stroke-width="2"/>
+                  <text x="215" y="34" text-anchor="middle" fill="#fda4af" font-size="13" font-weight="800">Case 2-4 (s = Red)</text>
+                  <text x="215" y="50" text-anchor="middle" fill="#cbd5e1" font-size="11">회전 후 새 형제는 Black!</text>
+
+                  <!-- Arrows from 2-4 -->
+                  <path d="M 165 58 L 78 104" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrDb)"/>
+                  <path d="M 215 58 L 215 104" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrDb)"/>
+                  <path d="M 265 58 L 352 104" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrDb)"/>
+
+                  <!-- Row 2: 1-1, *-3, *-2 -->
+                  <rect x="14" y="108" width="126" height="48" rx="9" fill="rgba(16,185,129,0.18)" stroke="#10b981" stroke-width="2"/>
+                  <text x="77" y="129" text-anchor="middle" fill="#34d399" font-size="12.5" font-weight="800">Case 1-1</text>
+                  <text x="77" y="146" text-anchor="middle" fill="#cbd5e1" font-size="10.5">p=R, L=R=B</text>
+
+                  <rect x="152" y="108" width="126" height="48" rx="9" fill="rgba(168,85,247,0.18)" stroke="#a855f7" stroke-width="2"/>
+                  <text x="215" y="129" text-anchor="middle" fill="#d8b4fe" font-size="12.5" font-weight="800">Case *-3</text>
+                  <text x="215" y="146" text-anchor="middle" fill="#cbd5e1" font-size="10.5">가까운 L=Red</text>
+
+                  <rect x="290" y="108" width="126" height="48" rx="9" fill="rgba(6,182,212,0.18)" stroke="#06b6d4" stroke-width="2"/>
+                  <text x="353" y="129" text-anchor="middle" fill="#67e8f9" font-size="12.5" font-weight="800">Case *-2</text>
+                  <text x="353" y="146" text-anchor="middle" fill="#cbd5e1" font-size="10.5">먼 R=Red</text>
+
+                  <!-- *-3 -> *-2 -->
+                  <path d="M 278 132 L 288 132" fill="none" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#arrDb)"/>
+
+                  <!-- To DONE -->
+                  <path d="M 77 156 L 175 212" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrDb)"/>
+                  <path d="M 353 156 L 255 212" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrDb)"/>
+
+                  <rect x="135" y="214" width="160" height="38" rx="10" fill="#065f46" stroke="#34d399" stroke-width="2.2"/>
+                  <text x="215" y="238" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="900">✅ Double Black 종료!</text>
+
+                  <!-- Case 2-1 Loop -->
+                  <rect x="45" y="272" width="340" height="44" rx="9" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="1.8"/>
+                  <text x="215" y="292" text-anchor="middle" fill="#fbbf24" font-size="12.5" font-weight="800">Case 2-1 (p=B, s=B, L=B, R=B)</text>
+                  <text x="215" y="308" text-anchor="middle" fill="#fde68a" font-size="11">s→Red 후 Double Black을 부모(p)로 위로 재귀 전파 ↺</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black)</span>
+          <span>11 / 12</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 12: 총비교 & 기말 출제 포인트 ================= -->
+      <section class="slide" data-title="AVL vs 2-3 vs Red-Black 총비교 &amp; 출제 포인트">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">SUMMARY</span> Balanced Trees Comparison</div>
+            <h2 class="slide-title">AVL vs 2-3 트리 vs Red-Black 트리 총비교 &amp; 출제 포인트</h2>
+          </div>
+          <div class="slide-ref">통합본 p.108 ~ 191 총정리</div>
+        </div>
+        <div class="slide-body">
+          <!-- Comparison Table -->
+          <div class="card" style="padding:11px 15px;">
+            <table class="styled-table">
+              <thead>
+                <tr>
+                  <th>구분</th>
+                  <th>균형 기준</th>
+                  <th>탐색/삽입/삭제</th>
+                  <th>회전 빈도</th>
+                  <th>추가 메모리</th>
+                  <th>대표 실무 활용</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong style="color:#fbbf24;">AVL 트리</strong></td>
+                  <td><code class="inline">|BF| ≤ 1</code> (엄격)</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(log n)</td>
+                  <td>높음 (탐색 최강)</td>
+                  <td style="font-family:var(--font-mono);">int (높이/BF)</td>
+                  <td>탐색 위주 인메모리 DB</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:#67e8f9;">2-3 / B-트리</strong></td>
+                  <td>모든 리프 동일 레벨</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(log n)</td>
+                  <td>Split / Merge</td>
+                  <td>다진 노드 배열</td>
+                  <td>DB 인덱스(B+트리), 파일시스템</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:#fda4af;">Red-Black 트리</strong></td>
+                  <td>5규칙 (Black-Height)</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(log n)</td>
+                  <td>낮음 (갱신 최강)</td>
+                  <td style="font-family:var(--font-mono);">1 bit (색상)</td>
+                  <td>C++ std::map, Java TreeMap</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4 Final Exam Checklists -->
+          <div class="checklist-grid flex-1">
+            <div class="check-card">
+              <div class="check-num">1</div>
+              <div>
+                <div class="check-title">AVL 4가지 회전(LL/RR/LR/RL) 판별 및 회전 후 트리</div>
+                <div class="check-desc"><code class="inline">BF = h(L) - h(R)</code> 계산 후 <code class="inline">|BF|=2</code>인 최초 불균형 노드와 자식 BF 부호로 LL/RR/LR/RL 판별. 회전 후 <strong>가운데 크기 키가 새 루트</strong>가 됩니다!</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">2</div>
+              <div>
+                <div class="check-title">2-3 트리 삽입(Split)과 삭제(Redistribute vs Merge)</div>
+                <div class="check-desc">삽입 오버플로우 시 가운데 키 승격! 삭제 시 3-노드면 바로 삭제, 2-노드면 형제 키 2개일 때 <strong>부모 거쳐 재분배</strong>, 형제도 1개면 <strong>부모 내려 병합</strong>!</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">3</div>
+              <div>
+                <div class="check-title">Red-Black 5대 규칙 &amp; Uncle 색 분기 (삽입)</div>
+                <div class="check-desc">새 노드는 항상 <strong>Red</strong>! Double Red 발생 시 <strong>Uncle=Black → Restructuring(회전+색변경, 종료)</strong>, <strong>Uncle=Red → Recoloring(색 반전, 위로 전파 가능)</strong>.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">4</div>
+              <div>
+                <div class="check-title">Red-Black 삭제 시 Double Black 전이 흐름</div>
+                <div class="check-desc"><code class="inline">2-4(s=Red) → 1-1 / *-2 / *-3</code> 변환, <code class="inline">*-3(가까운 조카 Red) → *-2(먼 조카 Red) → 종료</code>, <code class="inline">2-1(모두 Black) → 부모로 전파</code> 흐름을 꼭 기억하세요!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 4. 균형 탐색 트리 (AVL · 2-3 · Red-Black) — 기말고사 화이팅!</span>
+          <span>12 / 12</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <nav class="bottom-controls" aria-label="슬라이드 이동 컨트롤">
+    <button class="ctrl-btn" id="prevBtn">← 이전</button>
+    <span class="slide-counter" id="slideCounter">01 / 12</span>
+    <button class="ctrl-btn" id="nextBtn">다음 →</button>
+    <span class="key-hint">← → 이동 · M 목차 · F 전체화면</span>
+  </nav>
+
+  <script>
+    /* ============================================================
+       1. PRESENTATION ENGINE
+       ============================================================ */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    const stageFrame = document.getElementById('stageFrame');
+    const progressFill = document.getElementById('progressFill');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const tocDrawer = document.getElementById('tocDrawer');
+    const tocBackdrop = document.getElementById('tocBackdrop');
+    const tocList = document.getElementById('tocList');
+    const tocToggleBtn = document.getElementById('tocToggleBtn');
+    const tocCloseBtn = document.getElementById('tocCloseBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    function scaleStage() {
+      const padX = document.body.classList.contains('is-fullscreen') ? 16 : 40;
+      const padY = document.body.classList.contains('is-fullscreen') ? 16 : 104;
+      const availW = Math.max(320, window.innerWidth - padX);
+      const availH = Math.max(240, window.innerHeight - padY);
+      stageFrame.style.transform = `scale(${Math.min(availW / 1280, availH / 720, 1.35)})`;
+    }
+    window.addEventListener('resize', scaleStage);
+    scaleStage();
+
+    slides.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'toc-item';
+      btn.innerHTML = `<span class="toc-num">${String(idx + 1).padStart(2, '0')}</span><span>${s.dataset.title || `Slide ${idx + 1}`}</span>`;
+      btn.addEventListener('click', () => { goToSlide(idx); closeToc(); });
+      tocList.appendChild(btn);
+    });
+
+    function goToSlide(idx) {
+      const next = Math.max(0, Math.min(totalSlides - 1, idx));
+      slides[currentSlide].classList.remove('active');
+      currentSlide = next;
+      slides[currentSlide].classList.add('active');
+      progressFill.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+      slideCounter.textContent = `${String(currentSlide + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === totalSlides - 1;
+      Array.from(tocList.children).forEach((el, i) => el.classList.toggle('active', i === currentSlide));
+    }
+
+    function openToc() { tocDrawer.classList.add('open'); tocBackdrop.classList.add('open'); tocToggleBtn.classList.add('active'); }
+    function closeToc() { tocDrawer.classList.remove('open'); tocBackdrop.classList.remove('open'); tocToggleBtn.classList.remove('active'); }
+    tocToggleBtn.addEventListener('click', () => tocDrawer.classList.contains('open') ? closeToc() : openToc());
+    tocCloseBtn.addEventListener('click', closeToc);
+    tocBackdrop.addEventListener('click', closeToc);
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+      scaleStage();
+    });
+
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); goToSlide(currentSlide + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToSlide(currentSlide - 1); }
+      else if (e.key === 'Home') goToSlide(0);
+      else if (e.key === 'End') goToSlide(totalSlides - 1);
+      else if (e.key === 'm' || e.key === 'M') tocDrawer.classList.contains('open') ? closeToc() : openToc();
+      else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape') closeToc();
+    });
+    goToSlide(0);
+
+    /* ============================================================
+       2. SLIDE 5: INTERACTIVE AVL TREE SIMULATOR
+       ============================================================ */
+    const AVL_LECTURE = ['F', 'G', 'K', 'C', 'A', 'E', 'I'];
+    let avlRoot = null;
+    let avlBeforeRoot = null;
+    let avlViewingBefore = false;
+    let avlLectureIdx = 0;
+    let avlLastInserted = null;
+
+    const avlSvg = document.getElementById('avlSvg');
+    const avlInput = document.getElementById('avlInput');
+    const avlInsertBtn = document.getElementById('avlInsertBtn');
+    const avlLectureStepBtn = document.getElementById('avlLectureStepBtn');
+    const avlResetBtn = document.getElementById('avlResetBtn');
+    const avlShowBeforeBtn = document.getElementById('avlShowBeforeBtn');
+    const avlShowAfterBtn = document.getElementById('avlShowAfterBtn');
+    const avlLog = document.getElementById('avlLog');
+    const avlPresetProgress = document.getElementById('avlPresetProgress');
+
+    function cmpKey(a, b) {
+      const na = Number(a), nb = Number(b);
+      if (!Number.isNaN(na) && !Number.isNaN(nb) && String(a).trim() !== '' && String(b).trim() !== '') {
+        return na - nb;
+      }
+      return String(a).localeCompare(String(b));
+    }
+
+    function avlH(n) { return n ? n.h : 0; }
+    function avlUpdateH(n) { if (n) n.h = 1 + Math.max(avlH(n.left), avlH(n.right)); }
+    function avlBF(n) { return n ? avlH(n.left) - avlH(n.right) : 0; }
+    function avlClone(n) { return n ? { key: n.key, h: n.h, left: avlClone(n.left), right: avlClone(n.right) } : null; }
+
+    function avlRawInsert(root, key) {
+      if (!root) return { node: { key, h: 1, left: null, right: null }, inserted: true };
+      const c = cmpKey(key, root.key);
+      if (c === 0) return { node: root, inserted: false };
+      if (c < 0) {
+        const res = avlRawInsert(root.left, key);
+        root.left = res.node;
+        avlUpdateH(root);
+        return { node: root, inserted: res.inserted };
+      } else {
+        const res = avlRawInsert(root.right, key);
+        root.right = res.node;
+        avlUpdateH(root);
+        return { node: root, inserted: res.inserted };
+      }
+    }
+
+    function avlRotateRight(n) {
+      const t = n.left;
+      n.left = t.right;
+      t.right = n;
+      avlUpdateH(n);
+      avlUpdateH(t);
+      return t;
+    }
+    function avlRotateLeft(n) {
+      const t = n.right;
+      n.right = t.left;
+      t.left = n;
+      avlUpdateH(n);
+      avlUpdateH(t);
+      return t;
+    }
+
+    function avlInsertWithBalance(root, key, rotEvents) {
+      if (!root) return { key, h: 1, left: null, right: null };
+      const c = cmpKey(key, root.key);
+      if (c < 0) root.left = avlInsertWithBalance(root.left, key, rotEvents);
+      else if (c > 0) root.right = avlInsertWithBalance(root.right, key, rotEvents);
+      else return root;
+
+      avlUpdateH(root);
+      const bf = avlBF(root);
+      if (bf > 1) {
+        if (avlBF(root.left) < 0) {
+          rotEvents.push(`LR 회전 (노드 ${root.key}, BF=+2 → Left(${root.left.key}) 후 Right(${root.key}))`);
+          root.left = avlRotateLeft(root.left);
+          return avlRotateRight(root);
+        } else {
+          rotEvents.push(`LL 회전 (노드 ${root.key}, BF=+2 → Right(${root.key}))`);
+          return avlRotateRight(root);
+        }
+      }
+      if (bf < -1) {
+        if (avlBF(root.right) > 0) {
+          rotEvents.push(`RL 회전 (노드 ${root.key}, BF=-2 → Right(${root.right.key}) 후 Left(${root.key}))`);
+          root.right = avlRotateRight(root.right);
+          return avlRotateLeft(root);
+        } else {
+          rotEvents.push(`RR 회전 (노드 ${root.key}, BF=-2 → Left(${root.key}))`);
+          return avlRotateLeft(root);
+        }
+      }
+      return root;
+    }
+
+    function layoutTreeGeneric(root, width, topY, maxH) {
+      const positions = new Map();
+      let rank = 0;
+      let maxDepth = 0;
+      function dfs(n, d) {
+        if (!n) return;
+        if (d > maxDepth) maxDepth = d;
+        dfs(n.left, d + 1);
+        positions.set(n, { rank: rank++, depth: d });
+        dfs(n.right, d + 1);
+      }
+      dfs(root, 1);
+      const count = rank;
+      const padX = Math.max(70, width / 2 - count * 58);
+      const usableW = width - padX * 2;
+      const stepX = count > 1 ? usableW / (count - 1) : 0;
+      const stepY = maxDepth > 1 ? Math.min(78, maxH / (maxDepth - 1)) : 0;
+      const coords = new Map();
+      positions.forEach((p, node) => {
+        coords.set(node, {
+          x: count === 1 ? width / 2 : padX + p.rank * stepX,
+          y: topY + (p.depth - 1) * stepY
+        });
+      });
+      return { coords, count };
+    }
+
+    function renderAVL() {
+      const tree = avlViewingBefore ? avlBeforeRoot : avlRoot;
+      avlPresetProgress.textContent = `강의 예제: ${avlLectureIdx} / ${AVL_LECTURE.length}`;
+      if (!tree) {
+        avlSvg.innerHTML = `<text x="590" y="175" text-anchor="middle" fill="#64748b" font-size="16" font-weight="700">AVL 트리가 비어 있습니다. 키를 삽입하거나 [강의 예제 다음 삽입]을 눌러보세요.</text>`;
+        return;
+      }
+
+      const { coords } = layoutTreeGeneric(tree, 1180, 48, 255);
+      let edges = '', nodes = '';
+
+      function draw(n) {
+        if (!n) return;
+        const p = coords.get(n);
+        if (n.left) {
+          const lp = coords.get(n.left);
+          edges += `<line x1="${p.x}" y1="${p.y}" x2="${lp.x}" y2="${lp.y}" stroke="#475569" stroke-width="2.5"/>`;
+          draw(n.left);
+        }
+        if (n.right) {
+          const rp = coords.get(n.right);
+          edges += `<line x1="${p.x}" y1="${p.y}" x2="${rp.x}" y2="${rp.y}" stroke="#475569" stroke-width="2.5"/>`;
+          draw(n.right);
+        }
+
+        const bf = avlBF(n);
+        const unbalanced = Math.abs(bf) >= 2;
+        const isNew = String(n.key) === String(avlLastInserted);
+        const fill = unbalanced ? '#e11d48' : (isNew ? '#065f46' : '#24131c');
+        const stroke = unbalanced ? '#fda4af' : (isNew ? '#34d399' : '#f59e0b');
+        const bfStr = bf > 0 ? `+${bf}` : `${bf}`;
+
+        if (unbalanced) {
+          nodes += `<circle cx="${p.x}" cy="${p.y}" r="31" fill="none" stroke="#f43f5e" stroke-width="2.2" opacity="0.65"/>`;
+        }
+        nodes += `<circle cx="${p.x}" cy="${p.y}" r="23" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>`;
+        nodes += `<text x="${p.x}" y="${p.y + 6}" text-anchor="middle" fill="#fff" font-size="16" font-weight="900" class="mono">${n.key}</text>`;
+        nodes += `<rect x="${p.x + 18}" y="${p.y - 26}" width="36" height="19" rx="5" fill="${unbalanced ? '#f43f5e' : '#1d0f17'}" stroke="${unbalanced ? '#fda4af' : '#34d399'}"/>`;
+        nodes += `<text x="${p.x + 36}" y="${p.y - 13}" text-anchor="middle" fill="${unbalanced ? '#fff' : '#6ee7b7'}" font-size="11" font-weight="800" class="mono">${bfStr}</text>`;
+      }
+      draw(tree);
+      avlSvg.innerHTML = edges + nodes;
+    }
+
+    function insertIntoAVL(rawKey) {
+      const key = String(rawKey).trim().toUpperCase();
+      if (!key) return;
+      const beforeClone = avlClone(avlRoot);
+      const rawRes = avlRawInsert(beforeClone, key);
+      if (!rawRes.inserted) {
+        avlLog.textContent = `⚠️ 키 '${key}'는 이미 트리에 존재합니다.`;
+        return;
+      }
+      const rotEvents = [];
+      avlRoot = avlInsertWithBalance(avlRoot, key, rotEvents);
+      avlLastInserted = key;
+
+      if (rotEvents.length > 0) {
+        avlBeforeRoot = rawRes.node;
+        avlViewingBefore = false;
+        avlShowBeforeBtn.disabled = false;
+        avlShowAfterBtn.disabled = false;
+        avlShowBeforeBtn.classList.remove('active');
+        avlShowAfterBtn.classList.add('active');
+        avlLog.textContent = `🔄 '${key}' 삽입 → 불균형 발생! ${rotEvents.join(' / ')} 적용 완료! ([회전 직전 보기]로 비교 가능)`;
+      } else {
+        avlBeforeRoot = null;
+        avlViewingBefore = false;
+        avlShowBeforeBtn.disabled = true;
+        avlShowAfterBtn.disabled = true;
+        avlLog.textContent = `✅ '${key}' 삽입 완료! 모든 노드 |BF| ≤ 1 유지 (회전 없음).`;
+      }
+      renderAVL();
+    }
+
+    avlInsertBtn.addEventListener('click', () => { insertIntoAVL(avlInput.value); avlInput.value = ''; });
+    avlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') avlInsertBtn.click(); });
+    avlLectureStepBtn.addEventListener('click', () => {
+      if (avlLectureIdx >= AVL_LECTURE.length) {
+        avlLog.textContent = '🎉 강의 예제 7개(F→G→K→C→A→E→I) 삽입이 모두 완료되었습니다! [초기화]로 다시 시작할 수 있습니다.';
+        return;
+      }
+      insertIntoAVL(AVL_LECTURE[avlLectureIdx++]);
+    });
+    avlResetBtn.addEventListener('click', () => {
+      avlRoot = null; avlBeforeRoot = null; avlViewingBefore = false; avlLectureIdx = 0; avlLastInserted = null;
+      avlShowBeforeBtn.disabled = true; avlShowAfterBtn.disabled = true;
+      avlLog.textContent = '초기화되었습니다. [강의 예제 다음 삽입] 또는 원하는 키를 입력해 시작하세요!';
+      renderAVL();
+    });
+    avlShowBeforeBtn.addEventListener('click', () => {
+      if (!avlBeforeRoot) return;
+      avlViewingBefore = true;
+      avlShowBeforeBtn.classList.add('active'); avlShowAfterBtn.classList.remove('active');
+      renderAVL();
+    });
+    avlShowAfterBtn.addEventListener('click', () => {
+      avlViewingBefore = false;
+      avlShowAfterBtn.classList.add('active'); avlShowBeforeBtn.classList.remove('active');
+      renderAVL();
+    });
+    renderAVL();
+
+    /* ============================================================
+       3. SLIDE 10: INTERACTIVE RED-BLACK TREE SIMULATOR
+       ============================================================ */
+    const RB_PRESET = [15, 7, 22, 20, 27, 17];
+    let rbRoot = null;
+    let rbPresetIdx = 0;
+    let rbShowNil = false;
+    let rbLastKey = null;
+
+    const rbSvg = document.getElementById('rbSvg');
+    const rbInput = document.getElementById('rbInput');
+    const rbInsertBtn = document.getElementById('rbInsertBtn');
+    const rbPresetStepBtn = document.getElementById('rbPresetStepBtn');
+    const rbNilToggleBtn = document.getElementById('rbNilToggleBtn');
+    const rbResetBtn = document.getElementById('rbResetBtn');
+    const rbLog = document.getElementById('rbLog');
+    const rbBhBadge = document.getElementById('rbBhBadge');
+    const rbPresetProgress = document.getElementById('rbPresetProgress');
+
+    function rbRotateLeft(x) {
+      const y = x.right;
+      x.right = y.left;
+      if (y.left) y.left.parent = x;
+      y.parent = x.parent;
+      if (!x.parent) rbRoot = y;
+      else if (x === x.parent.left) x.parent.left = y;
+      else x.parent.right = y;
+      y.left = x;
+      x.parent = y;
+    }
+
+    function rbRotateRight(x) {
+      const y = x.left;
+      x.left = y.right;
+      if (y.right) y.right.parent = x;
+      y.parent = x.parent;
+      if (!x.parent) rbRoot = y;
+      else if (x === x.parent.right) x.parent.right = y;
+      else x.parent.left = y;
+      y.right = x;
+      x.parent = y;
+    }
+
+    function rbInsertKey(key) {
+      let y = null, x = rbRoot;
+      while (x) {
+        y = x;
+        if (key === x.key) return { ok: false, events: [] };
+        x = key < x.key ? x.left : x.right;
+      }
+      const z = { key, color: 'R', left: null, right: null, parent: y };
+      if (!y) rbRoot = z;
+      else if (key < y.key) y.left = z;
+      else y.right = z;
+
+      const events = [];
+      let cur = z;
+      while (cur.parent && cur.parent.color === 'R') {
+        const p = cur.parent;
+        const g = p.parent;
+        if (!g) break;
+        if (p === g.left) {
+          const u = g.right;
+          if (u && u.color === 'R') {
+            p.color = 'B'; u.color = 'B'; g.color = 'R';
+            events.push(`Recoloring (Uncle ${u.key}=Red → p(${p.key}), u(${u.key})→B, g(${g.key})→R)`);
+            cur = g;
+          } else {
+            if (cur === p.right) {
+              cur = p;
+              rbRotateLeft(cur);
+              events.push(`Restructuring (LR, Uncle=Black → 회전 + 색 변경)`);
+            } else {
+              events.push(`Restructuring (LL, Uncle=Black → 회전 + 색 변경)`);
+            }
+            cur.parent.color = 'B';
+            cur.parent.parent.color = 'R';
+            rbRotateRight(cur.parent.parent);
+          }
+        } else {
+          const u = g.left;
+          if (u && u.color === 'R') {
+            p.color = 'B'; u.color = 'B'; g.color = 'R';
+            events.push(`Recoloring (Uncle ${u.key}=Red → p(${p.key}), u(${u.key})→B, g(${g.key})→R)`);
+            cur = g;
+          } else {
+            if (cur === p.left) {
+              cur = p;
+              rbRotateRight(cur);
+              events.push(`Restructuring (RL, Uncle=Black → 회전 + 색 변경)`);
+            } else {
+              events.push(`Restructuring (RR, Uncle=Black → 회전 + 색 변경)`);
+            }
+            cur.parent.color = 'B';
+            cur.parent.parent.color = 'R';
+            rbRotateLeft(cur.parent.parent);
+          }
+        }
+      }
+      if (rbRoot.color === 'R') {
+        rbRoot.color = 'B';
+        if (events.length === 0 && z === rbRoot) events.push('루트 노드 → 규칙 2에 의해 Black으로 변경');
+      }
+      return { ok: true, events };
+    }
+
+    function computeBlackHeight(n) {
+      if (!n) return 0;
+      const lh = computeBlackHeight(n.left);
+      const rh = computeBlackHeight(n.right);
+      if (lh === -1 || rh === -1 || lh !== rh) return -1;
+      return lh + (n.color === 'B' ? 1 : 0);
+    }
+
+    function renderRB() {
+      rbPresetProgress.textContent = `실습: ${rbPresetIdx} / ${RB_PRESET.length}`;
+      const bh = computeBlackHeight(rbRoot);
+      rbBhBadge.textContent = bh >= 0 ? `✅ Black-Height = ${bh} (모든 경로 일치)` : '❌ BH 오류';
+
+      if (!rbRoot) {
+        rbSvg.innerHTML = `<text x="590" y="175" text-anchor="middle" fill="#64748b" font-size="16" font-weight="700">Red-Black 트리가 비어 있습니다. [강의 실습 다음 삽입] 또는 숫자를 입력해 시작하세요.</text>`;
+        return;
+      }
+
+      // Build display tree (optionally attaching NIL placeholders)
+      function makeDisp(n) {
+        if (!n) return rbShowNil ? { key: 'NIL', color: 'NIL', left: null, right: null } : null;
+        return { key: n.key, color: n.color, left: makeDisp(n.left), right: makeDisp(n.right) };
+      }
+      const dispRoot = makeDisp(rbRoot);
+      const { coords } = layoutTreeGeneric(dispRoot, 1180, 44, 265);
+      let edges = '', nodes = '';
+
+      function draw(n) {
+        if (!n) return;
+        const p = coords.get(n);
+        if (n.left) {
+          const lp = coords.get(n.left);
+          edges += `<line x1="${p.x}" y1="${p.y}" x2="${lp.x}" y2="${lp.y}" stroke="${n.left.color === 'NIL' ? '#334155' : '#64748b'}" stroke-width="${n.left.color === 'NIL' ? 1.5 : 2.5}" ${n.left.color === 'NIL' ? 'stroke-dasharray="4 3"' : ''}/>`;
+          draw(n.left);
+        }
+        if (n.right) {
+          const rp = coords.get(n.right);
+          edges += `<line x1="${p.x}" y1="${p.y}" x2="${rp.x}" y2="${rp.y}" stroke="${n.right.color === 'NIL' ? '#334155' : '#64748b'}" stroke-width="${n.right.color === 'NIL' ? 1.5 : 2.5}" ${n.right.color === 'NIL' ? 'stroke-dasharray="4 3"' : ''}/>`;
+          draw(n.right);
+        }
+
+        if (n.color === 'NIL') {
+          nodes += `<rect x="${p.x - 16}" y="${p.y - 10}" width="32" height="20" rx="5" fill="#0f172a" stroke="#475569"/>`;
+          nodes += `<text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700" class="mono">NIL</text>`;
+        } else {
+          const isRed = n.color === 'R';
+          const isLast = n.key === rbLastKey;
+          const fill = isRed ? '#e11d48' : '#111827';
+          const stroke = isLast ? '#fbbf24' : (isRed ? '#fda4af' : '#cbd5e1');
+          if (isLast) {
+            nodes += `<circle cx="${p.x}" cy="${p.y}" r="30" fill="none" stroke="#fbbf24" stroke-width="2.2" opacity="0.7"/>`;
+          }
+          nodes += `<circle cx="${p.x}" cy="${p.y}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="${isLast ? 3.2 : 2.5}"/>`;
+          nodes += `<text x="${p.x}" y="${p.y + 6}" text-anchor="middle" fill="#fff" font-size="15.5" font-weight="900" class="mono">${n.key}</text>`;
+        }
+      }
+      draw(dispRoot);
+      rbSvg.innerHTML = edges + nodes;
+    }
+
+    function doRbInsert(k) {
+      if (Number.isNaN(k)) return;
+      const res = rbInsertKey(k);
+      if (!res.ok) {
+        rbLog.textContent = `⚠️ 키 ${k}는 이미 존재합니다.`;
+        return;
+      }
+      rbLastKey = k;
+      rbLog.textContent = res.events.length > 0
+        ? `🔴 키 ${k} 삽입 → ${res.events.join(' → ')}`
+        : `🔴 키 ${k} (Red) 삽입 완료! 부모가 Black이므로 Double Red 없음.`;
+      renderRB();
+    }
+
+    rbInsertBtn.addEventListener('click', () => {
+      const k = parseInt(rbInput.value, 10);
+      doRbInsert(k);
+      rbInput.value = Math.floor(Math.random() * 40) + 1;
+    });
+    rbInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') rbInsertBtn.click(); });
+    rbPresetStepBtn.addEventListener('click', () => {
+      if (rbPresetIdx >= RB_PRESET.length) {
+        rbLog.textContent = '🎉 강의 실습 6개(15→7→22→20→27→17) 완료! 이제 16을 입력해 삽입하면 Restructuring이 발생합니다!';
+        return;
+      }
+      doRbInsert(RB_PRESET[rbPresetIdx++]);
+    });
+    rbNilToggleBtn.addEventListener('click', () => {
+      rbShowNil = !rbShowNil;
+      rbNilToggleBtn.textContent = `NIL 리프 표시: ${rbShowNil ? 'ON' : 'OFF'}`;
+      rbNilToggleBtn.classList.toggle('active', rbShowNil);
+      renderRB();
+    });
+    rbResetBtn.addEventListener('click', () => {
+      rbRoot = null; rbPresetIdx = 0; rbLastKey = null;
+      rbLog.textContent = '초기화되었습니다. [강의 실습 다음 삽입] 또는 원하는 숫자를 삽입해보세요!';
+      renderRB();
+    });
+    renderRB();
+  </script>
+</body>
+</html>

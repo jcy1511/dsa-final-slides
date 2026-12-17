@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST) — 자료구조 기말 총정리</title>
+  <style>
+    :root {
+      --bg-viewport: #070614;
+      --bg-slide: #0c0b1d;
+      --bg-surface: #121129;
+      --bg-card: #171633;
+      --bg-card-alt: #1e1d42;
+      --bg-code: #080716;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      /* Part 3 Theme: Indigo & Violet */
+      --accent: #6366f1;
+      --accent-light: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --accent-border: rgba(99, 102, 241, 0.4);
+
+      --violet: #8b5cf6;
+      --violet-light: #a78bfa;
+      --violet-soft: rgba(139, 92, 246, 0.15);
+      --violet-border: rgba(139, 92, 246, 0.4);
+
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #1c1847 0%, var(--bg-viewport) 70%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.15);
+      z-index: 200;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 9.09%;
+      background: linear-gradient(90deg, var(--accent), var(--violet));
+      transition: width 0.25s ease;
+    }
+
+    /* Floating Top Bar */
+    .top-bar {
+      position: fixed;
+      top: 10px; left: 16px; right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 150;
+      pointer-events: none;
+    }
+    .top-bar-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(18, 17, 41, 0.88);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.18s ease;
+      font-family: var(--font-sans);
+    }
+    .nav-pill:hover { background: rgba(30, 29, 66, 0.95); color: #fff; border-color: var(--accent-light); }
+    .nav-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-light); }
+
+    /* Stage */
+    .app-shell {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 46px 20px 58px;
+    }
+    body.is-fullscreen .app-shell { padding: 8px; }
+    body.is-fullscreen .top-bar { opacity: 0.25; transition: opacity 0.2s; }
+    body.is-fullscreen .top-bar:hover { opacity: 1; }
+
+    .stage-frame {
+      position: relative;
+      width: 1280px; height: 720px;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+    .slide {
+      position: absolute; inset: 0;
+      width: 1280px; height: 720px;
+      background: var(--bg-slide);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 28px 70px -15px rgba(0, 0, 0, 0.78);
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+    }
+    .slide.active { display: flex; animation: slideIn 0.22s ease-out; }
+    @keyframes slideIn {
+      from { opacity: 0.4; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Slide Chrome */
+    .slide-accent-line {
+      height: 4px; width: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--violet) 100%);
+      flex-shrink: 0;
+    }
+    .slide-header {
+      padding: 15px 40px 11px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 17, 41, 0.8);
+      display: flex; align-items: flex-end; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em;
+      text-transform: uppercase; color: var(--violet-light); margin-bottom: 4px;
+    }
+    .kicker-badge {
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      color: var(--accent-light); padding: 1px 8px; border-radius: 999px; font-size: 10.5px;
+    }
+    .slide-title { font-size: 24.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-main); line-height: 1.2; }
+    .slide-ref {
+      font-size: 12px; font-weight: 600; color: var(--text-muted);
+      background: rgba(30, 29, 66, 0.75); border: 1px solid var(--border);
+      padding: 5px 11px; border-radius: 8px; white-space: nowrap;
+    }
+    .slide-body {
+      flex: 1; padding: 16px 40px 13px;
+      display: flex; flex-direction: column; gap: 13px;
+      overflow: hidden; min-height: 0;
+    }
+    .slide-footer {
+      height: 34px; padding: 0 40px;
+      border-top: 1px solid var(--border);
+      background: rgba(18, 17, 41, 0.85);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--text-muted); flex-shrink: 0;
+    }
+
+    /* Bottom Navigation */
+    .bottom-controls {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 14px;
+      background: rgba(18, 17, 41, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px; backdrop-filter: blur(10px); z-index: 150;
+    }
+    .ctrl-btn {
+      background: rgba(30, 29, 66, 0.85); border: 1px solid var(--border);
+      color: var(--text-main); padding: 5px 12px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease; font-family: var(--font-sans);
+    }
+    .ctrl-btn:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .slide-counter { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--violet-light); min-width: 66px; text-align: center; }
+    .key-hint { font-size: 11px; color: var(--text-muted); border-left: 1px solid var(--border); padding-left: 10px; }
+
+    /* TOC Drawer */
+    .toc-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.6);
+      backdrop-filter: blur(3px); z-index: 250; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toc-backdrop.open { opacity: 1; pointer-events: auto; }
+    .toc-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 350px;
+      background: #0e0d22; border-right: 1px solid var(--border-strong);
+      z-index: 260; transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex; flex-direction: column; padding: 20px 18px;
+    }
+    .toc-drawer.open { transform: translateX(0); }
+    .toc-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .toc-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .toc-close {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-sub); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 15px;
+    }
+    .toc-close:hover { background: var(--bg-card); color: #fff; }
+    .toc-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .toc-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border-radius: 10px; background: transparent; border: 1px solid transparent;
+      color: var(--text-sub); text-align: left; cursor: pointer;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .toc-item:hover { background: var(--bg-card); color: var(--text-main); }
+    .toc-item.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-light); }
+    .toc-num {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      padding: 2px 6px; border-radius: 6px; background: rgba(148, 163, 184, 0.12); color: var(--text-muted);
+    }
+    .toc-item.active .toc-num { background: var(--accent); color: #fff; }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; min-height: 0; }
+    .grid-2-wide-left { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 15px; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; min-height: 0; }
+    .flex-1 { flex: 1; min-height: 0; }
+    .col-stack { display: flex; flex-direction: column; gap: 11px; min-height: 0; }
+
+    /* Cards & Callouts */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px 17px;
+      display: flex; flex-direction: column; gap: 8px; min-height: 0;
+    }
+    .card-title { font-size: 14.5px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .dot.violet { background: var(--violet); }
+    .dot.cyan { background: var(--cyan); }
+    .dot.emerald { background: var(--emerald); }
+    .dot.amber { background: var(--amber); }
+    .dot.rose { background: var(--rose); }
+
+    .callout {
+      border-radius: 10px; padding: 9px 13px; font-size: 12.8px; line-height: 1.48;
+      border-left: 3.5px solid var(--accent); background: var(--accent-soft); color: var(--text-sub);
+    }
+    .callout strong { color: var(--text-main); }
+    .callout.violet { border-left-color: var(--violet); background: var(--violet-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.danger { border-left-color: var(--rose); background: var(--rose-soft); }
+
+    ul.bullet-list {
+      list-style: none; display: flex; flex-direction: column; gap: 6px;
+      font-size: 13.1px; line-height: 1.46; color: var(--text-sub);
+    }
+    ul.bullet-list li { position: relative; padding-left: 16px; }
+    ul.bullet-list li::before { content: "▸"; position: absolute; left: 0; color: var(--violet-light); font-weight: 700; }
+    ul.bullet-list strong { color: var(--text-main); }
+
+    /* Code Blocks */
+    .code-box {
+      background: var(--bg-code); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .code-head {
+      background: #12112b; padding: 6px 12px; font-size: 11.5px; font-weight: 700;
+      color: var(--text-muted); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono);
+    }
+    .code-lang { color: var(--violet-light); font-size: 10.5px; background: var(--violet-soft); padding: 1px 7px; border-radius: 4px; }
+    pre.code {
+      padding: 10px 13px; font-family: var(--font-mono); font-size: 11.8px;
+      line-height: 1.48; color: #e2e8f0; overflow-x: auto; white-space: pre;
+    }
+    .kw { color: #c084fc; font-weight: 600; }
+    .fn { color: #818cf8; }
+    .str { color: #34d399; }
+    .num { color: #fbbf24; }
+    .cm { color: #64748b; font-style: italic; }
+    .hl-line {
+      display: block; background: rgba(99, 102, 241, 0.22);
+      margin: 0 -13px; padding: 0 13px; border-left: 3px solid var(--violet-light);
+    }
+    code.inline {
+      font-family: var(--font-mono); font-size: 0.9em;
+      background: rgba(99, 102, 241, 0.18); color: #a5b4fc;
+      padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    /* Tables */
+    table.styled-table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+    table.styled-table th {
+      background: #1b1a3d; color: var(--violet-light); font-weight: 700;
+      text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--border-strong);
+    }
+    table.styled-table td {
+      padding: 7.5px 11px; border-bottom: 1px solid var(--border); color: var(--text-sub); vertical-align: middle;
+    }
+    table.styled-table tr:last-child td { border-bottom: none; }
+    table.styled-table tr.highlight-row td { background: rgba(99, 102, 241, 0.12); color: var(--text-main); font-weight: 700; }
+
+    /* Cover Slide */
+    .slide-cover {
+      background:
+        radial-gradient(circle at 82% 20%, rgba(139, 92, 246, 0.24), transparent 44%),
+        radial-gradient(circle at 18% 82%, rgba(99, 102, 241, 0.25), transparent 46%),
+        linear-gradient(135deg, #080716 0%, #131130 55%, #0a091e 100%);
+      padding: 52px 60px; justify-content: space-between;
+    }
+    .cover-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 36px; align-items: center; flex: 1; }
+    .cover-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--violet-soft); border: 1px solid var(--violet-border);
+      color: var(--violet-light); padding: 6px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; margin-bottom: 20px;
+    }
+    .cover-title {
+      font-size: 42px; font-weight: 900; line-height: 1.16; letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 30%, #a5b4fc 72%, #c4b5fd 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 14px;
+    }
+    .cover-subtitle { font-size: 18px; color: var(--text-sub); font-weight: 500; margin-bottom: 26px; }
+    .badge-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kw-badge {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 8px;
+      background: rgba(23, 22, 51, 0.9); border: 1px solid var(--border-strong); color: #e2e8f0;
+    }
+    .kw-badge.indigo { border-color: var(--accent-border); color: #a5b4fc; background: var(--accent-soft); }
+    .kw-badge.violet { border-color: var(--violet-border); color: #c4b5fd; background: var(--violet-soft); }
+
+    /* Interactive Controls */
+    .sim-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 7px 12px; flex-shrink: 0;
+    }
+    .btn-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .sim-btn {
+      background: #201f46; border: 1px solid var(--border-strong); color: var(--text-sub);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease; font-family: var(--font-sans);
+    }
+    .sim-btn:hover:not(:disabled) { border-color: var(--accent-light); color: #fff; background: #2c2b5e; }
+    .sim-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--violet));
+      border-color: var(--violet-light); color: #fff;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.35);
+    }
+    .sim-btn.insert-btn { background: var(--emerald-soft); border-color: rgba(16,185,129,0.45); color: #34d399; }
+    .sim-btn.insert-btn:hover { background: var(--emerald); color: #052e16; }
+    .sim-btn.search-btn { background: var(--cyan-soft); border-color: rgba(6,182,212,0.45); color: #67e8f9; }
+    .sim-btn.search-btn:hover { background: var(--cyan); color: #083344; }
+    .sim-btn.delete-btn { background: var(--rose-soft); border-color: rgba(244,63,94,0.45); color: #fda4af; }
+    .sim-btn.delete-btn:hover { background: var(--rose); color: #fff; }
+    .sim-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .sim-input {
+      width: 68px; padding: 5px 8px; border-radius: 8px;
+      background: #080716; border: 1px solid var(--accent-border);
+      color: #fff; font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+      text-align: center; outline: none;
+    }
+    .sim-input:focus { border-color: var(--violet-light); box-shadow: 0 0 0 2px rgba(139,92,246,0.25); }
+
+    .svg-stage {
+      background: #090817; border: 1px solid var(--border); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+    }
+    .step-log {
+      font-size: 12.8px; color: var(--text-main);
+      background: rgba(99, 102, 241, 0.12); border: 1px solid var(--accent-border);
+      border-radius: 9px; padding: 7px 12px; line-height: 1.42;
+      min-height: 36px; display: flex; align-items: center;
+    }
+
+    .stat-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 8px;
+      background: #12112b; border: 1px solid var(--border);
+      font-size: 12px; color: var(--text-sub);
+    }
+    .stat-pill strong { font-family: var(--font-mono); color: var(--violet-light); }
+
+    .checklist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .check-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 11px; padding: 13px 15px; display: flex; gap: 11px; align-items: flex-start;
+    }
+    .check-num {
+      width: 26px; height: 26px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--violet));
+      color: #fff; font-family: var(--font-mono); font-size: 13px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .check-title { font-size: 13.5px; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
+    .check-desc { font-size: 12.2px; line-height: 1.46; color: var(--text-sub); }
+
+    svg text { font-family: var(--font-sans); user-select: none; }
+    svg text.mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-group">
+      <a href="index.html" class="nav-pill" title="전체 목차(index.html)로 돌아가기">← index.html</a>
+      <button class="nav-pill" id="tocToggleBtn" title="슬라이드 목차 열기 (M)">☰ 목차</button>
+    </div>
+    <div class="top-bar-group">
+      <button class="nav-pill" id="fullscreenBtn" title="전체화면 전환 (F)">⛶ 전체화면</button>
+    </div>
+  </div>
+
+  <!-- TOC Drawer -->
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+  <aside class="toc-drawer" id="tocDrawer" aria-label="슬라이드 목차">
+    <div class="toc-header">
+      <div class="toc-title">Part 3. 기본 탐색 &amp; BST</div>
+      <button class="toc-close" id="tocCloseBtn">✕</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </aside>
+
+  <!-- Main Stage -->
+  <main class="app-shell">
+    <div class="stage-frame" id="stageFrame">
+
+      <!-- ================= SLIDE 1: 표지 ================= -->
+      <section class="slide slide-cover active" data-title="표지 — Part 3. 기본 탐색 &amp; 이진 탐색 트리">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-tag">📙 자료구조 및 알고리즘 · 기말고사 총정리</div>
+            <h1 class="cover-title">Part 3.<br/>기본 탐색 알고리즘 &amp;<br/>이진 탐색 트리 (BST)</h1>
+            <p class="cover-subtitle">통합본 p.62~94, p.98~107 · 순차/이진 탐색 · DFS/BFS · BST 삽입/삭제 · 퀴즈 풀이</p>
+            <div class="badge-wrap">
+              <span class="kw-badge indigo">Map ADT</span>
+              <span class="kw-badge">Sequential Search</span>
+              <span class="kw-badge violet">DFS / BFS</span>
+              <span class="kw-badge indigo">Binary Search</span>
+              <span class="kw-badge violet">BST Insert / Search / Delete</span>
+              <span class="kw-badge">Predecessor / Successor</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; align-items:center;">
+            <svg viewBox="0 0 420 380" width="410" height="370">
+              <defs>
+                <linearGradient id="gIndVio" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#6366f1"/>
+                  <stop offset="100%" stop-color="#8b5cf6"/>
+                </linearGradient>
+                <filter id="glowVio" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="5" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <circle cx="210" cy="180" r="158" fill="none" stroke="rgba(139,92,246,0.16)" stroke-width="1.5" stroke-dasharray="6 6"/>
+              <!-- BST Edges -->
+              <g stroke="#334155" stroke-width="3" stroke-linecap="round">
+                <line x1="210" y1="62" x2="115" y2="148"/>
+                <line x1="210" y1="62" x2="305" y2="148"/>
+                <line x1="115" y1="148" x2="65" y2="236"/>
+                <line x1="115" y1="148" x2="165" y2="236"/>
+                <line x1="305" y1="148" x2="355" y2="236"/>
+              </g>
+              <!-- Search Path Highlight 15 -> 26 -> 31 -->
+              <g stroke="#a78bfa" stroke-width="3.5" stroke-dasharray="6 4">
+                <line x1="210" y1="62" x2="305" y2="148"/>
+                <line x1="305" y1="148" x2="355" y2="236"/>
+              </g>
+              <!-- Nodes -->
+              <g filter="url(#glowVio)">
+                <circle cx="210" cy="62" r="28" fill="url(#gIndVio)"/>
+                <text x="210" y="70" text-anchor="middle" fill="#fff" font-size="21" font-weight="900" class="mono">15</text>
+              </g>
+              <circle cx="115" cy="148" r="23" fill="#171633" stroke="#6366f1" stroke-width="2.5"/>
+              <text x="115" y="155" text-anchor="middle" fill="#a5b4fc" font-size="18" font-weight="800" class="mono">7</text>
+
+              <circle cx="305" cy="148" r="24" fill="#1e1d42" stroke="#a78bfa" stroke-width="3"/>
+              <text x="305" y="155" text-anchor="middle" fill="#e9d5ff" font-size="18" font-weight="800" class="mono">26</text>
+
+              <circle cx="65" cy="236" r="20" fill="#0c0b1d" stroke="#64748b" stroke-width="2"/>
+              <text x="65" y="242" text-anchor="middle" fill="#cbd5e1" font-size="16" font-weight="700" class="mono">3</text>
+
+              <circle cx="165" cy="236" r="20" fill="#0c0b1d" stroke="#64748b" stroke-width="2"/>
+              <text x="165" y="242" text-anchor="middle" fill="#cbd5e1" font-size="16" font-weight="700" class="mono">12</text>
+
+              <circle cx="355" cy="236" r="22" fill="#065f46" stroke="#34d399" stroke-width="2.8"/>
+              <text x="355" y="243" text-anchor="middle" fill="#ecfdf5" font-size="17" font-weight="800" class="mono">31</text>
+
+              <rect x="46" y="298" width="328" height="46" rx="10" fill="rgba(18,17,41,0.9)" stroke="rgba(139,92,246,0.4)"/>
+              <text x="210" y="317" text-anchor="middle" fill="#94a3b8" font-size="11.5" font-weight="700">BST 핵심 성질 (중위 순회 = 오름차순)</text>
+              <text x="210" y="335" text-anchor="middle" fill="#c4b5fd" font-size="13.5" font-weight="800" class="mono">Left &lt; Root &lt; Right  ⇒  3, 7, 12, 15, 26, 31</text>
+            </svg>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:16px; font-size:13px; color:var(--text-muted);">
+          <span>키보드 <code class="inline">←</code> <code class="inline">→</code> 로 슬라이드 이동 · <code class="inline">M</code> 목차 · <code class="inline">F</code> 전체화면</span>
+          <span style="color:var(--violet-light); font-weight:700;">11 Slides · Interactive BST Insert / Search / Delete Simulator</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 2: 탐색 개요, Map ADT & 추상 자료구조 총정리 ================= -->
+      <section class="slide" data-title="탐색 개요, Map ADT &amp; 추상 자료구조 총정리">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">OVERVIEW</span> Search &amp; Map ADT</div>
+            <h2 class="slide-title">탐색 개요, Map ADT &amp; 추상 자료구조 총정리</h2>
+          </div>
+          <div class="slide-ref">통합본 p.62 ~ 66</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="callout">
+              <strong>탐색 (Search):</strong> 레코드들의 집합(테이블)에서 주어진 <strong>탐색키(search key)</strong>를 가진 레코드를 찾는 작업.
+            </div>
+            <div class="callout violet">
+              <strong>Map ADT (사전/맵):</strong> <code class="inline">(key, value)</code> 쌍의 집합. 핵심 연산은 <code class="inline">search(key)</code>, <code class="inline">insert(record)</code>, <code class="inline">delete(key)</code> (예: Python <code class="inline">dict</code>).
+            </div>
+          </div>
+
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot"></span>추상 자료구조(ADT) ↔ 구현체 &amp; 시간복잡도 총정리 (강의자료 p.65)</div>
+            <table class="styled-table">
+              <thead>
+                <tr>
+                  <th style="width:18%;">추상 자료구조 (ADT)</th>
+                  <th style="width:28%;">주요 구현체</th>
+                  <th style="width:26%;">핵심 연산 시간복잡도</th>
+                  <th style="width:28%;">비고 / 특징</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>List / Stack / Queue</strong></td>
+                  <td>배열 (Array), 연결리스트 (Linked List)</td>
+                  <td style="font-family:var(--font-mono); color:#a5b4fc;">O(1) ~ O(n)</td>
+                  <td>선형 구조 · 인덱스/순서 중심</td>
+                </tr>
+                <tr>
+                  <td><strong>Priority Queue</strong></td>
+                  <td>이진 힙 (Heap), 균형 BST</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(log n)</td>
+                  <td>삽입·최대/최소 삭제 균형</td>
+                </tr>
+                <tr>
+                  <td><strong>Tree</strong></td>
+                  <td>연결리스트(노드), 배열(완전이진트리)</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">균형 BST / B-tree: O(log n)</td>
+                  <td>계층적 구조 · 범위 탐색 유리</td>
+                </tr>
+                <tr>
+                  <td><strong>Graph</strong></td>
+                  <td>인접 리스트, 인접 행렬</td>
+                  <td style="font-family:var(--font-mono); color:#c4b5fd;">리스트 O(V+E) / 행렬 O(V²)</td>
+                  <td>정점(V)·간선(E) 네트워크 표현</td>
+                </tr>
+                <tr class="highlight-row">
+                  <td style="color:#a5b4fc;">Map / Set</td>
+                  <td>해시테이블 (Hash Table), 균형 BST</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">해시 평균 O(1)·최악 O(n)<br/>균형 BST O(log n)</td>
+                  <td>탐색키 기반 빠른 조회·삽입·삭제</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>2 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 3: 순차 탐색 & 이진 탐색 ================= -->
+      <section class="slide" data-title="순차 탐색 &amp; 이진 탐색 (Binary Search)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">ARRAY SEARCH</span> Sequential vs Binary Search</div>
+            <h2 class="slide-title">순차 탐색 &amp; 이진 탐색 (Binary Search)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.67 ~ 73</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="card">
+              <div class="card-title"><span class="dot amber"></span>순차 탐색 (Sequential Search)</div>
+              <ul class="bullet-list">
+                <li>정렬 여부와 무관하게 왼쪽 → 오른쪽으로 하나씩 비교.</li>
+                <li>시간복잡도: 최선 <code class="inline">O(1)</code> · 평균 <code class="inline">O(n/2) ≈ O(n)</code> · 최악 <code class="inline">O(n)</code>.</li>
+              </ul>
+            </div>
+            <div class="card" style="border-color:var(--accent-border);">
+              <div class="card-title"><span class="dot"></span>이진 탐색 (Binary Search) — <strong style="color:#34d399;">O(log₂ n)</strong></div>
+              <ul class="bullet-list">
+                <li><strong>정렬된 1차원 배열</strong>에서 <code class="inline">mid = (left + right) // 2</code>와 비교해 절반씩 축소!</li>
+                <li><strong style="color:#fda4af;">한계:</strong> 삽입·삭제가 빈번하면 정렬 유지(원소 이동)에 최악 <strong><code class="inline">O(n)</code></strong> → <strong>BST 탄생 배경!</strong></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Binary Search Trace SVG -->
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot violet"></span>강의 예제 추적: 정렬 배열에서 <code class="inline">key = 55</code> 탐색 과정 (4회 비교)</div>
+            <div class="svg-stage flex-1" style="padding:10px;">
+              <svg viewBox="0 0 1160 310" width="100%" height="100%">
+                <!-- Array Values Header (indices 0..11) -->
+                <g transform="translate(20, 14)" font-family="var(--font-mono)">
+                  <!-- Helper labels -->
+                  <text x="0" y="16" fill="#94a3b8" font-size="12" font-weight="700">배열 (n=12):</text>
+                  <!-- 12 cells starting at x=120, width 84 each -->
+                  <g transform="translate(120, 0)">
+                    <!-- Index row + value row -->
+                    <rect x="0"   y="0" width="80" height="44" rx="7" fill="#171633" stroke="#475569"/><text x="40"  y="16" text-anchor="middle" fill="#64748b" font-size="10.5">[0]</text><text x="40"  y="35" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="700">7</text>
+                    <rect x="85"  y="0" width="80" height="44" rx="7" fill="#171633" stroke="#475569"/><text x="125" y="16" text-anchor="middle" fill="#64748b" font-size="10.5">[1]</text><text x="125" y="35" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="700">10</text>
+                    <rect x="170" y="0" width="80" height="44" rx="7" fill="#171633" stroke="#475569"/><text x="210" y="16" text-anchor="middle" fill="#64748b" font-size="10.5">[2]</text><text x="210" y="35" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="700">20</text>
+                    <rect x="255" y="0" width="80" height="44" rx="7" fill="#171633" stroke="#475569"/><text x="295" y="16" text-anchor="middle" fill="#64748b" font-size="10.5">[3]</text><text x="295" y="35" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="700">23</text>
+                    <rect x="340" y="0" width="80" height="44" rx="7" fill="#171633" stroke="#475569"/><text x="380" y="16" text-anchor="middle" fill="#64748b" font-size="10.5">[4]</text><text x="380" y="35" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="700">34</text>
+                    <rect x="425" y="0" width="80" height="44" rx="7" fill="#1e1d42" stroke="#6366f1" stroke-width="2"/><text x="465" y="16" text-anchor="middle" fill="#a5b4fc" font-size="10.5">[5]</text><text x="465" y="35" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">36</text>
+                    <rect x="510" y="0" width="80" height="44" rx="7" fill="#171633" stroke="#475569"/><text x="550" y="16" text-anchor="middle" fill="#64748b" font-size="10.5">[6]</text><text x="550" y="35" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="700">40</text>
+                    <rect x="595" y="0" width="80" height="44" rx="7" fill="#171633" stroke="#475569"/><text x="635" y="16" text-anchor="middle" fill="#64748b" font-size="10.5">[7]</text><text x="635" y="35" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="700">42</text>
+                    <rect x="680" y="0" width="80" height="44" rx="7" fill="#1e1d42" stroke="#8b5cf6" stroke-width="2"/><text x="720" y="16" text-anchor="middle" fill="#c4b5fd" font-size="10.5">[8]</text><text x="720" y="35" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">48</text>
+                    <rect x="765" y="0" width="80" height="44" rx="7" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="805" y="16" text-anchor="middle" fill="#6ee7b7" font-size="10.5">[9]</text><text x="805" y="35" text-anchor="middle" fill="#fff" font-size="16" font-weight="900">55</text>
+                    <rect x="850" y="0" width="80" height="44" rx="7" fill="#1e1d42" stroke="#f59e0b" stroke-width="2"/><text x="890" y="16" text-anchor="middle" fill="#fde68a" font-size="10.5">[10]</text><text x="890" y="35" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">65</text>
+                    <rect x="935" y="0" width="80" height="44" rx="7" fill="#171633" stroke="#475569"/><text x="975" y="16" text-anchor="middle" fill="#64748b" font-size="10.5">[11]</text><text x="975" y="35" text-anchor="middle" fill="#cbd5e1" font-size="15" font-weight="700">77</text>
+                  </g>
+                </g>
+
+                <!-- Step 1 -->
+                <g transform="translate(20, 78)">
+                  <text x="0" y="26" fill="#a5b4fc" font-size="13" font-weight="800">Step 1</text>
+                  <rect x="120" y="4" width="1015" height="36" rx="8" fill="rgba(99,102,241,0.12)" stroke="rgba(99,102,241,0.35)"/>
+                  <rect x="545" y="4" width="80" height="36" rx="8" fill="#4f46e5"/>
+                  <text x="585" y="27" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">mid=5(36)</text>
+                  <text x="135" y="27" fill="#94a3b8" font-size="12" class="mono">L=0</text>
+                  <text x="1085" y="27" fill="#94a3b8" font-size="12" class="mono">R=11</text>
+                  <text x="645" y="27" fill="#cbd5e1" font-size="12.5">36 &lt; 55 → 오른쪽 구간 <tspan fill="#a5b4fc" font-weight="800" class="mono">[6..11]</tspan> 탐색</text>
+                </g>
+
+                <!-- Step 2 -->
+                <g transform="translate(20, 130)">
+                  <text x="0" y="26" fill="#c4b5fd" font-size="13" font-weight="800">Step 2</text>
+                  <rect x="630" y="4" width="505" height="36" rx="8" fill="rgba(139,92,246,0.14)" stroke="rgba(139,92,246,0.4)"/>
+                  <rect x="800" y="4" width="80" height="36" rx="8" fill="#7c3aed"/>
+                  <text x="840" y="27" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">mid=8(48)</text>
+                  <text x="642" y="27" fill="#94a3b8" font-size="12" class="mono">L=6</text>
+                  <text x="1085" y="27" fill="#94a3b8" font-size="12" class="mono">R=11</text>
+                  <text x="895" y="27" fill="#cbd5e1" font-size="12.5">48 &lt; 55 → <tspan fill="#c4b5fd" font-weight="800" class="mono">[9..11]</tspan></text>
+                </g>
+
+                <!-- Step 3 -->
+                <g transform="translate(20, 182)">
+                  <text x="0" y="26" fill="#fbbf24" font-size="13" font-weight="800">Step 3</text>
+                  <rect x="885" y="4" width="250" height="36" rx="8" fill="rgba(245,158,11,0.14)" stroke="rgba(245,158,11,0.4)"/>
+                  <rect x="970" y="4" width="80" height="36" rx="8" fill="#d97706"/>
+                  <text x="1010" y="27" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="800" class="mono">mid=10(65)</text>
+                  <text x="894" y="27" fill="#94a3b8" font-size="11.5" class="mono">L=9</text>
+                  <text x="1090" y="27" fill="#94a3b8" font-size="11.5" class="mono">R=11</text>
+                  <text x="580" y="27" fill="#fde68a" font-size="12.5">65 &gt; 55 → 왼쪽 구간 <tspan font-weight="800" class="mono">[9..9]</tspan> 로 축소 ➔</text>
+                </g>
+
+                <!-- Step 4 -->
+                <g transform="translate(20, 234)">
+                  <text x="0" y="26" fill="#34d399" font-size="13" font-weight="800">Step 4</text>
+                  <rect x="885" y="4" width="80" height="36" rx="8" fill="#10b981"/>
+                  <text x="925" y="27" text-anchor="middle" fill="#052e16" font-size="13" font-weight="900" class="mono">mid=9(55)</text>
+                  <text x="560" y="27" fill="#6ee7b7" font-size="13" font-weight="800">✅ L=9, R=9 → A[9] == 55 탐색 성공! (4회 비교)</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>3 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 4: 트리·그래프 탐색: DFS vs BFS ================= -->
+      <section class="slide" data-title="트리·그래프 탐색: DFS vs BFS">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">GRAPH &amp; TREE</span> DFS vs BFS</div>
+            <h2 class="slide-title">트리·그래프 탐색: DFS (스택/재귀) vs BFS (큐)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.74 ~ 82</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: DFS vs BFS Concepts + Code -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>DFS (깊이 우선 탐색) — Stack / Recursion</div>
+                <ul class="bullet-list">
+                  <li>한 경로를 끝까지 내려간 뒤 막히면 <strong>백트래킹(Backtracking)</strong>. (파이썬 재귀 한도 주의: <code class="inline">sys.setrecursionlimit</code>)</li>
+                  <li>트리 스택 구현 시 <strong>오른쪽 먼저 push → 왼쪽 나중 push</strong> (전위 순회: <code class="inline">1→3→4→5→2→7→8→6</code>).</li>
+                </ul>
+              </div>
+
+              <div class="card">
+                <div class="card-title"><span class="dot cyan"></span>BFS (너비 우선 탐색) — Queue (<code class="inline">deque</code>)</div>
+                <ul class="bullet-list">
+                  <li>시작 노드에서 가까운 노드부터 <strong>레벨(거리) 순</strong>으로 탐색.</li>
+                  <li><strong style="color:#fbbf24;">핵심 함정:</strong> 큐에 <code class="inline">append</code>할 때 즉시 <code class="inline">visited[i] = True</code> 처리해야 중복 삽입 방지!</li>
+                </ul>
+              </div>
+
+              <div class="code-box flex-1">
+                <div class="code-head">
+                  <span>그래프 BFS 핵심 코드 (Python deque)</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="kw">from</span> collections <span class="kw">import</span> deque
+<span class="kw">def</span> <span class="fn">bfs</span>(graph, start, visited):
+    q = <span class="fn">deque</span>([start])
+    visited[start] = <span class="kw">True</span>
+    <span class="kw">while</span> q:
+        v = q.<span class="fn">popleft</span>()
+        <span class="fn">print</span>(v, end=<span class="str">' '</span>)
+        <span class="kw">for</span> nxt <span class="kw">in</span> graph[v]:
+            <span class="kw">if not</span> visited[nxt]:
+<span class="hl-line">                q.<span class="fn">append</span>(nxt); visited[nxt] = <span class="kw">True</span> <span class="cm"># 넣을 때 방문 체크!</span></span></pre>
+              </div>
+            </div>
+
+            <!-- Right: Same Graph DFS vs BFS SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot violet"></span>동일 그래프 탐색 순서 비교 (시작 노드 = 1)</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 560 390" width="100%" height="100%">
+                  <!-- Graph Edges: 1-2, 1-3, 1-8, 2-7, 3-4, 3-5, 4-5, 6-7, 7-8 -->
+                  <g stroke="#475569" stroke-width="2.6">
+                    <line x1="280" y1="52" x2="145" y2="115"/>
+                    <line x1="280" y1="52" x2="280" y2="132"/>
+                    <line x1="280" y1="52" x2="415" y2="115"/>
+                    <line x1="145" y1="115" x2="145" y2="205"/>
+                    <line x1="280" y1="132" x2="230" y2="215"/>
+                    <line x1="280" y1="132" x2="330" y2="215"/>
+                    <line x1="230" y1="215" x2="330" y2="215"/>
+                    <line x1="145" y1="205" x2="80" y2="255"/>
+                    <line x1="145" y1="205" x2="415" y2="115"/>
+                  </g>
+
+                  <!-- Graph Nodes -->
+                  <g class="mono" font-size="16" font-weight="800">
+                    <circle cx="280" cy="52" r="22" fill="#4f46e5" stroke="#a5b4fc" stroke-width="2.5"/><text x="280" y="58" text-anchor="middle" fill="#fff">1</text>
+                    <circle cx="145" cy="115" r="20" fill="#171633" stroke="#818cf8" stroke-width="2.2"/><text x="145" y="121" text-anchor="middle" fill="#e2e8f0">2</text>
+                    <circle cx="280" cy="132" r="20" fill="#171633" stroke="#818cf8" stroke-width="2.2"/><text x="280" y="138" text-anchor="middle" fill="#e2e8f0">3</text>
+                    <circle cx="415" cy="115" r="20" fill="#171633" stroke="#818cf8" stroke-width="2.2"/><text x="415" y="121" text-anchor="middle" fill="#e2e8f0">8</text>
+                    <circle cx="145" cy="205" r="20" fill="#121129" stroke="#64748b" stroke-width="2"/><text x="145" y="211" text-anchor="middle" fill="#cbd5e1">7</text>
+                    <circle cx="80" cy="255" r="19" fill="#121129" stroke="#64748b" stroke-width="2"/><text x="80" y="261" text-anchor="middle" fill="#cbd5e1">6</text>
+                    <circle cx="230" cy="215" r="20" fill="#121129" stroke="#64748b" stroke-width="2"/><text x="230" y="221" text-anchor="middle" fill="#cbd5e1">4</text>
+                    <circle cx="330" cy="215" r="20" fill="#121129" stroke="#64748b" stroke-width="2"/><text x="330" y="221" text-anchor="middle" fill="#cbd5e1">5</text>
+                  </g>
+
+                  <!-- Result Comparison Boxes -->
+                  <rect x="20" y="292" width="520" height="40" rx="9" fill="rgba(99,102,241,0.16)" stroke="rgba(99,102,241,0.45)"/>
+                  <text x="34" y="317" fill="#a5b4fc" font-size="13" font-weight="800">DFS (깊이 우선):</text>
+                  <text x="165" y="317" fill="#f8fafc" font-size="14" font-weight="800" class="mono">1 → 2 → 7 → 6 → 8 → 3 → 4 → 5</text>
+
+                  <rect x="20" y="340" width="520" height="40" rx="9" fill="rgba(6,182,212,0.15)" stroke="rgba(6,182,212,0.45)"/>
+                  <text x="34" y="365" fill="#67e8f9" font-size="13" font-weight="800">BFS (너비 우선):</text>
+                  <text x="165" y="365" fill="#f8fafc" font-size="14" font-weight="800" class="mono">1 → 2 → 3 → 8 → 7 → 4 → 5 → 6</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>4 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 5: BST 정의 & 판별 퀴즈 ================= -->
+      <section class="slide" data-title="이진 탐색 트리 (BST) 정의, 성질 &amp; 판별 퀴즈">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">BST DEFINITION</span> Binary Search Tree</div>
+            <h2 class="slide-title">이진 탐색 트리 (BST) 정의, 성질 &amp; 판별 퀴즈</h2>
+          </div>
+          <div class="slide-ref">통합본 p.83 ~ 87</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="callout">
+              <strong>BST 핵심 조건 (재귀적 정의):</strong> 모든 노드에서 <strong><code class="inline">Key(왼쪽 서브트리 전체) &lt; Key(루트) &lt; Key(오른쪽 서브트리 전체)</code></strong>를 만족!
+            </div>
+            <div class="callout emerald">
+              <strong>BST 황금 성질:</strong> BST를 <strong>중위 순회(Inorder: L→V→R)</strong>하면 항상 <strong>오름차순 정렬 결과</strong>를 얻습니다!
+            </div>
+          </div>
+
+          <!-- BST Quiz 3 SVGs (p.86) -->
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot amber"></span>BST 판별 퀴즈 (강의자료 p.86) — 어느 트리가 올바른 BST일까?</div>
+            <div class="grid-3 flex-1">
+              <!-- (a) Invalid -->
+              <div class="svg-stage" style="flex-direction:column; padding:10px; border-color:rgba(244,63,94,0.4);">
+                <div style="font-size:13px; font-weight:800; color:#fda4af; margin-bottom:4px;">(a) ❌ BST 아님</div>
+                <svg viewBox="0 0 260 220" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.4">
+                    <line x1="130" y1="36" x2="75" y2="105"/>
+                    <line x1="130" y1="36" x2="185" y2="105"/>
+                    <line x1="75" y1="105" x2="115" y2="174" stroke="#f43f5e" stroke-width="3"/>
+                  </g>
+                  <circle cx="130" cy="36" r="21" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="130" y="42" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">40</text>
+                  <circle cx="75" cy="105" r="20" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="75" y="111" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">35</text>
+                  <circle cx="185" cy="105" r="20" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="185" y="111" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">80</text>
+                  <circle cx="115" cy="174" r="20" fill="rgba(244,63,94,0.28)" stroke="#f43f5e" stroke-width="2.8"/><text x="115" y="180" text-anchor="middle" fill="#fecdd3" font-size="15" font-weight="900" class="mono">30</text>
+                </svg>
+                <div style="font-size:11.8px; color:#fda4af; text-align:center;">35의 오른쪽에 <strong>30(&lt; 35)</strong> 위치 → 부모 조건 위반!</div>
+              </div>
+
+              <!-- (b) Valid -->
+              <div class="svg-stage" style="flex-direction:column; padding:10px; border-color:rgba(16,185,129,0.45);">
+                <div style="font-size:13px; font-weight:800; color:#34d399; margin-bottom:4px;">(b) ✅ 올바른 BST</div>
+                <svg viewBox="0 0 260 220" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.4">
+                    <line x1="130" y1="36" x2="72" y2="105"/>
+                    <line x1="130" y1="36" x2="188" y2="105"/>
+                    <line x1="72" y1="105" x2="108" y2="174"/>
+                    <line x1="188" y1="105" x2="152" y2="174"/>
+                  </g>
+                  <circle cx="130" cy="36" r="21" fill="#065f46" stroke="#34d399" stroke-width="2.2"/><text x="130" y="42" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">50</text>
+                  <circle cx="72" cy="105" r="20" fill="#171633" stroke="#10b981" stroke-width="2"/><text x="72" y="111" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">35</text>
+                  <circle cx="188" cy="105" r="20" fill="#171633" stroke="#10b981" stroke-width="2"/><text x="188" y="111" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">80</text>
+                  <circle cx="108" cy="174" r="19" fill="#0c0b1d" stroke="#10b981" stroke-width="2"/><text x="108" y="180" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="800" class="mono">45</text>
+                  <circle cx="152" cy="174" r="19" fill="#0c0b1d" stroke="#10b981" stroke-width="2"/><text x="152" y="180" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="800" class="mono">70</text>
+                </svg>
+                <div style="font-size:11.8px; color:#6ee7b7; text-align:center;">35&lt;45&lt;50, 50&lt;70&lt;80 → 모든 서브트리 조건 만족!</div>
+              </div>
+
+              <!-- (c) Invalid (Ancestor violation!) -->
+              <div class="svg-stage" style="flex-direction:column; padding:10px; border-color:rgba(244,63,94,0.5);">
+                <div style="font-size:13px; font-weight:800; color:#fda4af; margin-bottom:4px;">(c) ❌ BST 아님 (단골 함정!)</div>
+                <svg viewBox="0 0 260 220" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="150" y1="32" x2="88" y2="90"/>
+                    <line x1="88" y1="90" x2="45" y2="148"/>
+                    <line x1="88" y1="90" x2="128" y2="148"/>
+                    <line x1="128" y1="148" x2="168" y2="196" stroke="#f43f5e" stroke-width="3"/>
+                  </g>
+                  <circle cx="150" cy="32" r="20" fill="#1e1d42" stroke="#f59e0b" stroke-width="2.5"/><text x="150" y="38" text-anchor="middle" fill="#fde68a" font-size="15" font-weight="900" class="mono">50</text>
+                  <circle cx="88" cy="90" r="19" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="88" y="96" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" class="mono">35</text>
+                  <circle cx="45" cy="148" r="18" fill="#0c0b1d" stroke="#64748b" stroke-width="1.8"/><text x="45" y="153" text-anchor="middle" fill="#cbd5e1" font-size="13.5" class="mono">25</text>
+                  <circle cx="128" cy="148" r="18" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="128" y="153" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800" class="mono">45</text>
+                  <circle cx="168" cy="196" r="19" fill="rgba(244,63,94,0.3)" stroke="#f43f5e" stroke-width="2.8"/><text x="168" y="202" text-anchor="middle" fill="#fecdd3" font-size="14.5" font-weight="900" class="mono">70</text>
+                </svg>
+                <div style="font-size:11.8px; color:#fda4af; text-align:center;">45보다 크지만 <strong>조상 50의 왼쪽</strong>에 70(&gt;50) 위치!</div>
+              </div>
+            </div>
+            <div class="callout warn" style="font-size:12.5px; padding:8px 12px;">
+              <strong>시험 핵심:</strong> BST 판별 시 <strong>바로 위 부모뿐 아니라 모든 조상(서브트리 전체 범위 <code class="inline">(min, max)</code>)</strong> 조건을 만족해야 합니다!
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>5 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 6: BST 탐색, 최솟값 & 삽입 연산 ================= -->
+      <section class="slide" data-title="BST 탐색, 최솟값 &amp; 삽입 연산">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">OPERATIONS</span> Search · Min · Insert</div>
+            <h2 class="slide-title">BST 탐색, 최솟값 &amp; 삽입 연산</h2>
+          </div>
+          <div class="slide-ref">통합본 p.88 ~ 94</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Search (Rec vs Iter), Min, Insert Code -->
+            <div class="col-stack">
+              <div class="code-box">
+                <div class="code-head">
+                  <span>탐색 (search): 반복 구현이 공간 O(1)로 유리!</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="cm"># 반복(Iterative) 탐색 — 공간 O(1)</span>
+<span class="kw">def</span> <span class="fn">search_iter</span>(node, k):
+    <span class="kw">while</span> node <span class="kw">is not None</span>:
+        <span class="kw">if</span> k == node.key: <span class="kw">return</span> node
+        node = node.left <span class="kw">if</span> k &lt; node.key <span class="kw">else</span> node.right
+    <span class="kw">return</span> <span class="kw">None</span>
+
+<span class="cm"># 최솟값(min): 왼쪽 자식이 None일 때까지 이동 (최댓값은 right!)</span>
+<span class="kw">def</span> <span class="fn">find_min</span>(node):
+    <span class="kw">while</span> node.left <span class="kw">is not None</span>:
+        node = node.left
+    <span class="kw">return</span> node</pre>
+              </div>
+
+              <div class="code-box flex-1">
+                <div class="code-head">
+                  <span>삽입 (bst_insert) — 항상 단말(Leaf)에 삽입!</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="kw">def</span> <span class="fn">bst_insert</span>(root, key):
+    <span class="kw">if</span> root <span class="kw">is None</span>:
+<span class="hl-line">        <span class="kw">return</span> <span class="fn">Node</span>(key)             <span class="cm"># 탐색 실패 위치(None)에 연결!</span></span>
+    <span class="kw">if</span> key &lt; root.key:
+        root.left  = <span class="fn">bst_insert</span>(root.left, key)
+    <span class="kw">elif</span> key &gt; root.key:
+        root.right = <span class="fn">bst_insert</span>(root.right, key)
+    <span class="kw">return</span> root</pre>
+              </div>
+            </div>
+
+            <!-- Right: Sequential Insert 15 -> 26 -> 7 -> 31 SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot violet"></span>순차 삽입 시각화: <code class="inline">15 → 26 → 7 → 31</code></div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 540 385" width="100%" height="100%">
+                  <!-- Step 1: 15 -->
+                  <g transform="translate(14, 14)">
+                    <rect x="0" y="0" width="246" height="170" rx="10" fill="#121129" stroke="rgba(99,102,241,0.35)"/>
+                    <text x="123" y="24" text-anchor="middle" fill="#a5b4fc" font-size="13" font-weight="800">① 15 삽입 (빈 트리 → 루트)</text>
+                    <circle cx="123" cy="95" r="24" fill="#4f46e5" stroke="#a5b4fc" stroke-width="2.5"/>
+                    <text x="123" y="102" text-anchor="middle" fill="#fff" font-size="17" font-weight="900" class="mono">15</text>
+                  </g>
+
+                  <!-- Step 2: 26 -->
+                  <g transform="translate(278, 14)">
+                    <rect x="0" y="0" width="246" height="170" rx="10" fill="#121129" stroke="rgba(99,102,241,0.35)"/>
+                    <text x="123" y="24" text-anchor="middle" fill="#a5b4fc" font-size="13" font-weight="800">② 26 삽입 (26 &gt; 15 → 오른쪽)</text>
+                    <line x1="100" y1="68" x2="158" y2="128" stroke="#818cf8" stroke-width="2.5"/>
+                    <circle cx="100" cy="68" r="21" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="100" y="74" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">15</text>
+                    <circle cx="158" cy="128" r="21" fill="#10b981" stroke="#6ee7b7" stroke-width="2.5"/><text x="158" y="134" text-anchor="middle" fill="#052e16" font-size="15" font-weight="900" class="mono">26</text>
+                  </g>
+
+                  <!-- Step 3: 7 -->
+                  <g transform="translate(14, 198)">
+                    <rect x="0" y="0" width="246" height="172" rx="10" fill="#121129" stroke="rgba(99,102,241,0.35)"/>
+                    <text x="123" y="24" text-anchor="middle" fill="#a5b4fc" font-size="13" font-weight="800">③ 7 삽입 (7 &lt; 15 → 왼쪽)</text>
+                    <line x1="123" y1="68" x2="72" y2="128" stroke="#34d399" stroke-width="2.5"/>
+                    <line x1="123" y1="68" x2="174" y2="128" stroke="#475569" stroke-width="2.2"/>
+                    <circle cx="123" cy="68" r="20" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="123" y="74" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">15</text>
+                    <circle cx="72" cy="128" r="20" fill="#10b981" stroke="#6ee7b7" stroke-width="2.5"/><text x="72" y="134" text-anchor="middle" fill="#052e16" font-size="15" font-weight="900" class="mono">7</text>
+                    <circle cx="174" cy="128" r="20" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="174" y="134" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">26</text>
+                  </g>
+
+                  <!-- Step 4: 31 -->
+                  <g transform="translate(278, 198)">
+                    <rect x="0" y="0" width="246" height="172" rx="10" fill="#121129" stroke="rgba(139,92,246,0.45)"/>
+                    <text x="123" y="24" text-anchor="middle" fill="#c4b5fd" font-size="13" font-weight="800">④ 31 삽입 (15→26→오른쪽)</text>
+                    <line x1="108" y1="58" x2="62" y2="104" stroke="#475569" stroke-width="2"/>
+                    <line x1="108" y1="58" x2="154" y2="104" stroke="#8b5cf6" stroke-width="2.5"/>
+                    <line x1="154" y1="104" x2="196" y2="146" stroke="#34d399" stroke-width="2.5"/>
+                    <circle cx="108" cy="58" r="18" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="108" y="64" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800" class="mono">15</text>
+                    <circle cx="62" cy="104" r="18" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="62" y="110" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800" class="mono">7</text>
+                    <circle cx="154" cy="104" r="18" fill="#171633" stroke="#8b5cf6" stroke-width="2"/><text x="154" y="110" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800" class="mono">26</text>
+                    <circle cx="196" cy="146" r="18" fill="#10b981" stroke="#6ee7b7" stroke-width="2.5"/><text x="196" y="152" text-anchor="middle" fill="#052e16" font-size="13.5" font-weight="900" class="mono">31</text>
+                  </g>
+                </svg>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">삽입 순서에 따라 트리의 모양(높이)이 완전히 달라집니다!</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>6 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 7: BST 삭제 연산 — 3가지 경우 ================= -->
+      <section class="slide" data-title="BST 삭제 연산 — 3가지 경우 (핵심!)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">CORE · DELETE</span> 3 Cases of BST Deletion</div>
+            <h2 class="slide-title">BST 삭제 연산 — 3가지 경우 (기말 최빈출!)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.98 ~ 102</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3 flex-1">
+            <!-- Case 1 -->
+            <div class="card">
+              <div class="card-title"><span class="dot emerald"></span>Case 1. 단말 노드 (자식 0개)</div>
+              <div style="font-size:12.5px; color:var(--text-sub); line-height:1.45;">
+                단순히 삭제하고 부모의 해당 링크를 <code class="inline">None</code>으로 변경. (예: <code class="inline">27</code> 삭제)
+              </div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 320 260" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.4">
+                    <line x1="160" y1="42" x2="210" y2="122"/>
+                    <line x1="210" y1="122" x2="155" y2="202" stroke="#f43f5e" stroke-dasharray="5 4"/>
+                  </g>
+                  <circle cx="160" cy="42" r="22" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="160" y="48" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">26</text>
+                  <circle cx="210" cy="122" r="22" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="210" y="128" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">31</text>
+                  <circle cx="155" cy="202" r="22" fill="rgba(244,63,94,0.22)" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="4 3"/><text x="155" y="208" text-anchor="middle" fill="#fda4af" font-size="15" font-weight="900" class="mono">27</text>
+                  <text x="155" y="242" text-anchor="middle" fill="#fda4af" font-size="12" font-weight="700">31.left = None (즉시 제거)</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Case 2 -->
+            <div class="card">
+              <div class="card-title"><span class="dot amber"></span>Case 2. 자식 1개</div>
+              <div style="font-size:12.5px; color:var(--text-sub); line-height:1.45;">
+                노드를 삭제하고 <strong>유일한 자식</strong>을 부모에 직접 연결(승격). (예: <code class="inline">31</code> 삭제 → <code class="inline">27</code>이 <code class="inline">26.right</code>로)
+              </div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 320 260" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrC2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                    </marker>
+                  </defs>
+                  <line x1="130" y1="42" x2="195" y2="122" stroke="#475569" stroke-width="2" stroke-dasharray="4 4"/>
+                  <line x1="195" y1="122" x2="145" y2="202" stroke="#475569" stroke-width="2" stroke-dasharray="4 4"/>
+                  <path d="M 122 65 Q 105 130 132 182" fill="none" stroke="#34d399" stroke-width="3" marker-end="url(#arrC2)"/>
+                  <circle cx="130" cy="42" r="22" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="130" y="48" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" class="mono">26</text>
+                  <circle cx="195" cy="122" r="22" fill="rgba(244,63,94,0.22)" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="4 3"/><text x="195" y="128" text-anchor="middle" fill="#fda4af" font-size="15" font-weight="900" class="mono">31</text>
+                  <circle cx="145" cy="202" r="22" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="145" y="208" text-anchor="middle" fill="#ecfdf5" font-size="15" font-weight="900" class="mono">27</text>
+                  <text x="160" y="242" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">26.right = 27 (직접 연결!)</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Case 3 -->
+            <div class="card" style="border-color:var(--violet-border);">
+              <div class="card-title"><span class="dot violet"></span>Case 3. 자식 2개 (핵심!)</div>
+              <div style="font-size:12.5px; color:var(--text-sub); line-height:1.45;">
+                값이 가장 비슷한 <strong>Predecessor(좌 최대)</strong> 또는 <strong>Successor(우 최소)</strong>로 값 교체 후 그 후보 노드 삭제!
+              </div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 320 260" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="160" y1="38" x2="90" y2="105"/>
+                    <line x1="160" y1="38" x2="230" y2="105"/>
+                    <line x1="90" y1="105" x2="50" y2="178"/>
+                    <line x1="90" y1="105" x2="122" y2="178"/>
+                    <line x1="230" y1="105" x2="198" y2="178"/>
+                    <line x1="230" y1="105" x2="270" y2="178"/>
+                  </g>
+                  <!-- Target 10 -->
+                  <circle cx="160" cy="38" r="22" fill="rgba(244,63,94,0.28)" stroke="#f43f5e" stroke-width="2.6"/><text x="160" y="44" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" class="mono">10</text>
+                  <!-- Children -->
+                  <circle cx="90" cy="105" r="19" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="90" y="111" text-anchor="middle" fill="#cbd5e1" font-size="14" class="mono">7</text>
+                  <circle cx="230" cy="105" r="19" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="230" y="111" text-anchor="middle" fill="#cbd5e1" font-size="14" class="mono">12</text>
+                  <circle cx="50" cy="178" r="17" fill="#0c0b1d" stroke="#64748b"/><text x="50" y="183" text-anchor="middle" fill="#94a3b8" font-size="13" class="mono">3</text>
+                  <!-- Predecessor 8 -->
+                  <circle cx="122" cy="178" r="20" fill="#4f46e5" stroke="#a5b4fc" stroke-width="2.5"/><text x="122" y="184" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="900" class="mono">8</text>
+                  <!-- Successor 11 -->
+                  <circle cx="198" cy="178" r="20" fill="#0891b2" stroke="#67e8f9" stroke-width="2.5"/><text x="198" y="184" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="900" class="mono">11</text>
+                  <circle cx="270" cy="178" r="17" fill="#0c0b1d" stroke="#64748b"/><text x="270" y="183" text-anchor="middle" fill="#94a3b8" font-size="13" class="mono">14</text>
+
+                  <text x="95" y="220" text-anchor="middle" fill="#a5b4fc" font-size="11.5" font-weight="800">Predecessor (좌 최대)</text>
+                  <text x="225" y="220" text-anchor="middle" fill="#67e8f9" font-size="11.5" font-weight="800">Successor (우 최소)</text>
+                  <text x="160" y="245" text-anchor="middle" fill="#e2e8f0" font-size="11.5">8 또는 11 중 하나로 10을 대체!</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>7 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 8: BST 삭제 수도코드 & Python 코드 비교 ================= -->
+      <section class="slide" data-title="BST 삭제 수도코드 &amp; Python 코드 비교">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">IMPLEMENTATION</span> Successor vs Predecessor</div>
+            <h2 class="slide-title">BST 삭제: Successor vs Predecessor 구현 비교</h2>
+          </div>
+          <div class="slide-ref">통합본 p.103 ~ 105</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Successor Way -->
+            <div class="code-box">
+              <div class="code-head">
+                <span>① Successor (오른쪽 서브트리 최솟값) 방식</span>
+                <span class="code-lang">p.103 표준</span>
+              </div>
+              <pre class="code" style="font-size:11.6px;"><span class="kw">def</span> <span class="fn">delete_succ</span>(root, key):
+    <span class="kw">if</span> root <span class="kw">is None</span>: <span class="kw">return None</span>
+    <span class="kw">if</span> key &lt; root.key:
+        root.left = <span class="fn">delete_succ</span>(root.left, key)
+    <span class="kw">elif</span> key &gt; root.key:
+        root.right = <span class="fn">delete_succ</span>(root.right, key)
+    <span class="kw">else</span>:
+        <span class="cm"># Case 1 &amp; 2: 자식이 0개 또는 1개</span>
+        <span class="kw">if</span> root.left <span class="kw">is None</span>:  <span class="kw">return</span> root.right
+        <span class="kw">if</span> root.right <span class="kw">is None</span>: <span class="kw">return</span> root.left
+        <span class="cm"># Case 3: 자식 2개 → 오른쪽 최솟값(Successor)</span>
+<span class="hl-line">        succ = <span class="fn">find_min</span>(root.right)</span>
+<span class="hl-line">        root.key = succ.key</span>
+<span class="hl-line">        root.right = <span class="fn">delete_succ</span>(root.right, succ.key)</span>
+    <span class="kw">return</span> root</pre>
+            </div>
+
+            <!-- Right: Predecessor Way -->
+            <div class="code-box">
+              <div class="code-head">
+                <span>② Predecessor (왼쪽 서브트리 최댓값) 방식</span>
+                <span class="code-lang">p.105 Python</span>
+              </div>
+              <pre class="code" style="font-size:11.6px;"><span class="kw">def</span> <span class="fn">delete_pred</span>(t, key):
+    <span class="kw">if</span> t <span class="kw">is None</span>: <span class="kw">return None</span>
+    <span class="kw">if</span> key &lt; t.key:
+        t.left = <span class="fn">delete_pred</span>(t.left, key)
+    <span class="kw">elif</span> key &gt; t.key:
+        t.right = <span class="fn">delete_pred</span>(t.right, key)
+    <span class="kw">else</span>:
+        <span class="kw">if</span> t.left <span class="kw">is None</span>:  <span class="kw">return</span> t.right
+        <span class="kw">if</span> t.right <span class="kw">is None</span>: <span class="kw">return</span> t.left
+        <span class="cm"># Case 3: 자식 2개 → 왼쪽 최댓값(Predecessor)</span>
+<span class="hl-line">        another = t.left</span>
+<span class="hl-line">        <span class="kw">while</span> another.right: another = another.right</span>
+<span class="hl-line">        t.key = another.key</span>
+<span class="hl-line">        t.left = <span class="fn">delete_pred</span>(t.left, another.key)</span>
+    <span class="kw">return</span> t</pre>
+            </div>
+          </div>
+
+          <div class="callout emerald" style="flex-shrink:0;">
+            <strong>💡 두 방식의 공통 원리:</strong> Successor는 <strong>왼쪽 자식이 없고</strong>, Predecessor는 <strong>오른쪽 자식이 없으므로</strong>, Case 3의 재귀 삭제 호출은 항상 <strong>자식이 0개 또는 1개인 단순 삭제(Case 1/2)</strong>로 즉시 귀결됩니다!
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>8 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 9: [인터랙티브] BST 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] BST 삽입 · 탐색 · 삭제 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB</span> Binary Search Tree Simulator</div>
+            <h2 class="slide-title">[인터랙티브] BST 삽입 · 탐색 · 삭제 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">실시간 중위순회 · 높이 · 평균 비교횟수</div>
+        </div>
+        <div class="slide-body" style="gap:9px;">
+          <!-- Toolbar -->
+          <div class="sim-toolbar">
+            <div class="btn-group">
+              <input type="number" id="bstInput" class="sim-input" value="20" min="-99" max="999" aria-label="BST 키 입력"/>
+              <button class="sim-btn insert-btn" id="bstInsertBtn">+ 삽입</button>
+              <button class="sim-btn search-btn" id="bstSearchBtn">🔍 탐색</button>
+              <button class="sim-btn delete-btn" id="bstDeleteBtn">− 삭제</button>
+            </div>
+
+            <div class="btn-group" id="bstDelModeBtns">
+              <span style="font-size:11px; color:var(--text-muted); font-weight:700;">삭제 방식:</span>
+              <button class="sim-btn active" data-del="succ">Successor</button>
+              <button class="sim-btn" data-del="pred">Predecessor</button>
+            </div>
+
+            <div class="btn-group" id="bstPresetBtns">
+              <button class="sim-btn" data-preset="basic">강의 기본</button>
+              <button class="sim-btn" data-preset="skew">편향 트리</button>
+              <button class="sim-btn" data-preset="quiz">퀴즈 트리</button>
+              <button class="sim-btn" id="bstClearBtn">비우기</button>
+            </div>
+          </div>
+
+          <!-- SVG Stage -->
+          <div class="svg-stage flex-1" style="padding:6px;">
+            <svg id="bstSvg" viewBox="0 0 1180 315" width="100%" height="100%"></svg>
+            <div style="position:absolute; top:9px; right:12px; display:flex; gap:9px; font-size:11px; color:var(--text-muted); background:rgba(18,17,41,0.88); padding:4px 10px; border-radius:8px; border:1px solid var(--border);">
+              <span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:#8b5cf6;"></span>비교 경로</span>
+              <span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:#10b981;"></span>성공 / 대상</span>
+            </div>
+          </div>
+
+          <!-- Bottom Status & Live Metrics -->
+          <div class="card" style="padding:9px 14px; gap:7px; flex-shrink:0;">
+            <div class="step-log" id="bstLog">강의 기본 예제 BST [15, 7, 26, 3, 12, 31, 27] 로드됨. 키를 입력해 삽입·탐색·삭제를 실행해보세요!</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <div class="stat-pill" style="flex:1; min-width:340px;">
+                <span>중위 순회 (오름차순):</span>
+                <strong id="bstInorder" style="color:#34d399;">3 → 7 → 12 → 15 → 26 → 27 → 31</strong>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <div class="stat-pill">노드 수: <strong id="bstCount">7</strong></div>
+                <div class="stat-pill">트리 높이: <strong id="bstHeight">4</strong></div>
+                <div class="stat-pill">평균 비교 횟수: <strong id="bstAvgCmp">2.57회</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>9 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 10: BST 시간복잡도 & 퀴즈 풀이 ================= -->
+      <section class="slide" data-title="BST 시간복잡도 분석 &amp; 강의 퀴즈 풀이 (p.107)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">COMPLEXITY &amp; QUIZ</span> Performance &amp; Quiz Solution</div>
+            <h2 class="slide-title">BST 시간복잡도 분석 &amp; 강의 퀴즈 풀이 (p.107)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.106 ~ 107</div>
+        </div>
+        <div class="slide-body">
+          <!-- Top: Performance Summary -->
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="callout emerald" style="padding:8px 12px;">
+              <strong>균형 잡힌 BST:</strong> 높이 <code class="inline">h = ⌈log₂(n+1)⌉</code> → 탐색/삽입/삭제 <strong><code class="inline">O(log n)</code></strong>
+            </div>
+            <div class="callout danger" style="padding:8px 12px;">
+              <strong>편향(Skewed) BST (정렬 데이터 순차 삽입):</strong> <code class="inline">h = n</code> → 최악 <strong><code class="inline">O(n)</code></strong>! → <strong>AVL / 2-3 / RB 트리 필요 (Part 4)</strong>
+            </div>
+          </div>
+
+          <!-- Bottom: Quiz p.107 Full Solution -->
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot amber"></span>강의 퀴즈 완전 풀이 (p.107): 평균 검색 횟수 &amp; 루트 <code class="inline">17</code> 삭제 결과</div>
+            <div class="grid-3 flex-1">
+              <!-- Original Quiz Tree + Avg Search Cost -->
+              <div class="svg-stage" style="flex-direction:column; padding:8px;">
+                <div style="font-size:12.5px; font-weight:800; color:#a5b4fc; margin-bottom:2px;">원본 트리 (n = 7) · 평균 검색 횟수</div>
+                <svg viewBox="0 0 300 220" width="100%" height="100%">
+                  <!-- Depth Guides -->
+                  <g stroke="rgba(148,163,184,0.16)" stroke-dasharray="3 3">
+                    <line x1="10" y1="34" x2="290" y2="34"/>
+                    <line x1="10" y1="88" x2="290" y2="88"/>
+                    <line x1="10" y1="142" x2="290" y2="142"/>
+                    <line x1="10" y1="196" x2="290" y2="196"/>
+                  </g>
+                  <g fill="#64748b" font-size="10.5" class="mono">
+                    <text x="12" y="30">d=1</text><text x="12" y="84">d=2</text><text x="12" y="138">d=3</text><text x="12" y="192">d=4</text>
+                  </g>
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="150" y1="34" x2="90" y2="88"/>
+                    <line x1="150" y1="34" x2="215" y2="88"/>
+                    <line x1="90" y1="88" x2="55" y2="142"/>
+                    <line x1="215" y1="88" x2="175" y2="142"/>
+                    <line x1="215" y1="88" x2="255" y2="142"/>
+                    <line x1="175" y1="142" x2="205" y2="196"/>
+                  </g>
+                  <circle cx="150" cy="34" r="18" fill="rgba(244,63,94,0.28)" stroke="#f43f5e" stroke-width="2.4"/><text x="150" y="40" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="900" class="mono">17</text>
+                  <circle cx="90" cy="88" r="17" fill="#4f46e5" stroke="#a5b4fc" stroke-width="2"/><text x="90" y="93" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">14</text>
+                  <circle cx="215" cy="88" r="17" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="215" y="93" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">66</text>
+                  <circle cx="55" cy="142" r="16" fill="#0c0b1d" stroke="#64748b"/><text x="55" y="147" text-anchor="middle" fill="#cbd5e1" font-size="12.5" class="mono">2</text>
+                  <circle cx="175" cy="142" r="17" fill="#0891b2" stroke="#67e8f9" stroke-width="2"/><text x="175" y="147" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">28</text>
+                  <circle cx="255" cy="142" r="16" fill="#0c0b1d" stroke="#64748b"/><text x="255" y="147" text-anchor="middle" fill="#cbd5e1" font-size="12.5" class="mono">80</text>
+                  <circle cx="205" cy="196" r="16" fill="#0c0b1d" stroke="#64748b"/><text x="205" y="201" text-anchor="middle" fill="#cbd5e1" font-size="12.5" class="mono">34</text>
+                </svg>
+                <div style="font-size:11.6px; color:#fde68a; font-family:var(--font-mono); text-align:center;">(1×1 + 2×2 + 3×3 + 4×1)/7 = <strong>18/7 ≈ 2.57회</strong></div>
+              </div>
+
+              <!-- Delete 17 via Predecessor (14) -->
+              <div class="svg-stage" style="flex-direction:column; padding:8px; border-color:var(--accent-border);">
+                <div style="font-size:12.5px; font-weight:800; color:#a5b4fc; margin-bottom:2px;">17 삭제 ① Predecessor (<code class="inline">14</code>)</div>
+                <svg viewBox="0 0 300 220" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="150" y1="34" x2="90" y2="95"/>
+                    <line x1="150" y1="34" x2="215" y2="95"/>
+                    <line x1="215" y1="95" x2="175" y2="152"/>
+                    <line x1="215" y1="95" x2="255" y2="152"/>
+                    <line x1="175" y1="152" x2="205" y2="198"/>
+                  </g>
+                  <circle cx="150" cy="34" r="19" fill="#4f46e5" stroke="#a5b4fc" stroke-width="2.5"/><text x="150" y="40" text-anchor="middle" fill="#fff" font-size="14" font-weight="900" class="mono">14</text>
+                  <circle cx="90" cy="95" r="17" fill="#065f46" stroke="#34d399" stroke-width="2"/><text x="90" y="100" text-anchor="middle" fill="#ecfdf5" font-size="13" font-weight="800" class="mono">2</text>
+                  <circle cx="215" cy="95" r="17" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="215" y="100" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">66</text>
+                  <circle cx="175" cy="152" r="17" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="175" y="157" text-anchor="middle" fill="#fff" font-size="13" class="mono">28</text>
+                  <circle cx="255" cy="152" r="16" fill="#0c0b1d" stroke="#64748b"/><text x="255" y="157" text-anchor="middle" fill="#cbd5e1" font-size="12.5" class="mono">80</text>
+                  <circle cx="205" cy="198" r="16" fill="#0c0b1d" stroke="#64748b"/><text x="205" y="203" text-anchor="middle" fill="#cbd5e1" font-size="12.5" class="mono">34</text>
+                </svg>
+                <div style="font-size:11.6px; color:#cbd5e1; text-align:center;">14가 루트로 승격, 14의 왼쪽 자식 <strong>2</strong>가 14.left로!</div>
+              </div>
+
+              <!-- Delete 17 via Successor (28) -->
+              <div class="svg-stage" style="flex-direction:column; padding:8px; border-color:rgba(6,182,212,0.45);">
+                <div style="font-size:12.5px; font-weight:800; color:#67e8f9; margin-bottom:2px;">17 삭제 ② Successor (<code class="inline">28</code>)</div>
+                <svg viewBox="0 0 300 220" width="100%" height="100%">
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="150" y1="34" x2="90" y2="95"/>
+                    <line x1="150" y1="34" x2="215" y2="95"/>
+                    <line x1="90" y1="95" x2="55" y2="152"/>
+                    <line x1="215" y1="95" x2="175" y2="152"/>
+                    <line x1="215" y1="95" x2="255" y2="152"/>
+                  </g>
+                  <circle cx="150" cy="34" r="19" fill="#0891b2" stroke="#67e8f9" stroke-width="2.5"/><text x="150" y="40" text-anchor="middle" fill="#fff" font-size="14" font-weight="900" class="mono">28</text>
+                  <circle cx="90" cy="95" r="17" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="90" y="100" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">14</text>
+                  <circle cx="215" cy="95" r="17" fill="#171633" stroke="#6366f1" stroke-width="2"/><text x="215" y="100" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" class="mono">66</text>
+                  <circle cx="55" cy="152" r="16" fill="#0c0b1d" stroke="#64748b"/><text x="55" y="157" text-anchor="middle" fill="#cbd5e1" font-size="12.5" class="mono">2</text>
+                  <circle cx="175" cy="152" r="17" fill="#065f46" stroke="#34d399" stroke-width="2"/><text x="175" y="157" text-anchor="middle" fill="#ecfdf5" font-size="13" font-weight="800" class="mono">34</text>
+                  <circle cx="255" cy="152" r="16" fill="#0c0b1d" stroke="#64748b"/><text x="255" y="157" text-anchor="middle" fill="#cbd5e1" font-size="12.5" class="mono">80</text>
+                </svg>
+                <div style="font-size:11.6px; color:#cbd5e1; text-align:center;">28이 루트로 승격, 28의 오른쪽 자식 <strong>34</strong>가 66.left로!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST)</span>
+          <span>10 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 11: 핵심 요약 & 기말 출제 포인트 ================= -->
+      <section class="slide" data-title="Part 3 핵심 요약 &amp; 기말 출제 포인트">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">SUMMARY</span> Final Exam Checklist</div>
+            <h2 class="slide-title">Part 3 핵심 요약 &amp; 기말 출제 포인트</h2>
+          </div>
+          <div class="slide-ref">통합본 p.62~94, 98~107</div>
+        </div>
+        <div class="slide-body">
+          <!-- Comparison Table -->
+          <div class="card" style="padding:11px 16px;">
+            <div class="card-title"><span class="dot"></span>순차 탐색 · 이진 탐색 · 이진 탐색 트리(BST) 비교</div>
+            <table class="styled-table">
+              <thead>
+                <tr>
+                  <th>탐색 방식</th>
+                  <th>전제 조건</th>
+                  <th>탐색 (평균/최악)</th>
+                  <th>삽입 / 삭제</th>
+                  <th>핵심 장단점</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>순차 탐색</strong></td>
+                  <td>없음 (비정렬 가능)</td>
+                  <td style="font-family:var(--font-mono);">O(n) / O(n)</td>
+                  <td style="font-family:var(--font-mono);">O(1) ~ O(n)</td>
+                  <td>구현 단순, 데이터 크면 느림</td>
+                </tr>
+                <tr>
+                  <td><strong>이진 탐색 (배열)</strong></td>
+                  <td>정렬된 1차원 배열</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(log n) / O(log n)</td>
+                  <td style="font-family:var(--font-mono); color:#fda4af;">O(n) (원소 이동)</td>
+                  <td>정적 데이터 탐색 최적, 동적 갱신 취약</td>
+                </tr>
+                <tr class="highlight-row">
+                  <td style="color:#a5b4fc;">이진 탐색 트리 (BST)</td>
+                  <td>Left &lt; Root &lt; Right</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(log n) / <span style="color:#fda4af;">O(n)</span></td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(log n) / <span style="color:#fda4af;">O(n)</span></td>
+                  <td>동적 삽입·삭제 유리, 편향 시 균형 트리 필요</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4 Final Exam Checklists -->
+          <div class="checklist-grid flex-1">
+            <div class="check-card">
+              <div class="check-num">1</div>
+              <div>
+                <div class="check-title">BST 판별 시 조상 노드 기준 범위 위반 체크</div>
+                <div class="check-desc">바로 위 부모와만 비교하면 함정에 빠집니다! 루트(및 모든 조상)의 왼쪽 서브트리는 <strong>모든 노드가 조상보다 작아야</strong> 하고, 오른쪽 서브트리는 모두 커야 합니다.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">2</div>
+              <div>
+                <div class="check-title">BST 삭제 3가지 케이스 (Predecessor / Successor)</div>
+                <div class="check-desc">① 단말: <code class="inline">None</code> 대입 / ② 자식 1개: 유일한 자식 승격 / ③ 자식 2개: <strong>Predecessor(왼쪽 서브트리 최댓값)</strong> 또는 <strong>Successor(오른쪽 서브트리 최솟값)</strong>로 교체 후 후보 노드 삭제!</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">3</div>
+              <div>
+                <div class="check-title">평균 검색 횟수 계산 공식</div>
+                <div class="check-desc"><code class="inline">평균 검색 횟수 = ∑(각 노드의 깊이) / 전체 노드 수</code> (루트 깊이 = 1 기준). 각 레벨에 있는 노드 수를 곱해서 더한 뒤 총 노드 수로 나눕니다.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">4</div>
+              <div>
+                <div class="check-title">BST 편향 트리 발생 조건 &amp; 최악 시간복잡도</div>
+                <div class="check-desc">오름차순 또는 내림차순으로 <strong>이미 정렬된 데이터</strong>를 순차 삽입하면 높이 <code class="inline">h = n</code>인 편향 트리가 되어 모든 연산이 <strong><code class="inline">O(n)</code></strong>으로 저하됩니다.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 3. 기본 탐색 알고리즘 &amp; 이진 탐색 트리 (BST) — 기말고사 화이팅!</span>
+          <span>11 / 11</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Bottom Controls -->
+  <nav class="bottom-controls" aria-label="슬라이드 이동 컨트롤">
+    <button class="ctrl-btn" id="prevBtn">← 이전</button>
+    <span class="slide-counter" id="slideCounter">01 / 11</span>
+    <button class="ctrl-btn" id="nextBtn">다음 →</button>
+    <span class="key-hint">← → 이동 · M 목차 · F 전체화면</span>
+  </nav>
+
+  <script>
+    /* ============================================================
+       1. PRESENTATION ENGINE
+       ============================================================ */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    const stageFrame = document.getElementById('stageFrame');
+    const progressFill = document.getElementById('progressFill');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const tocDrawer = document.getElementById('tocDrawer');
+    const tocBackdrop = document.getElementById('tocBackdrop');
+    const tocList = document.getElementById('tocList');
+    const tocToggleBtn = document.getElementById('tocToggleBtn');
+    const tocCloseBtn = document.getElementById('tocCloseBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    function scaleStage() {
+      const padX = document.body.classList.contains('is-fullscreen') ? 16 : 40;
+      const padY = document.body.classList.contains('is-fullscreen') ? 16 : 104;
+      const availW = Math.max(320, window.innerWidth - padX);
+      const availH = Math.max(240, window.innerHeight - padY);
+      const scale = Math.min(availW / 1280, availH / 720, 1.35);
+      stageFrame.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', scaleStage);
+    scaleStage();
+
+    slides.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'toc-item';
+      btn.innerHTML = `<span class="toc-num">${String(idx + 1).padStart(2, '0')}</span><span>${s.dataset.title || `Slide ${idx + 1}`}</span>`;
+      btn.addEventListener('click', () => { goToSlide(idx); closeToc(); });
+      tocList.appendChild(btn);
+    });
+
+    function goToSlide(idx) {
+      const next = Math.max(0, Math.min(totalSlides - 1, idx));
+      slides[currentSlide].classList.remove('active');
+      currentSlide = next;
+      slides[currentSlide].classList.add('active');
+      progressFill.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+      slideCounter.textContent = `${String(currentSlide + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === totalSlides - 1;
+      Array.from(tocList.children).forEach((el, i) => el.classList.toggle('active', i === currentSlide));
+    }
+
+    function openToc() { tocDrawer.classList.add('open'); tocBackdrop.classList.add('open'); tocToggleBtn.classList.add('active'); }
+    function closeToc() { tocDrawer.classList.remove('open'); tocBackdrop.classList.remove('open'); tocToggleBtn.classList.remove('active'); }
+    tocToggleBtn.addEventListener('click', () => tocDrawer.classList.contains('open') ? closeToc() : openToc());
+    tocCloseBtn.addEventListener('click', closeToc);
+    tocBackdrop.addEventListener('click', closeToc);
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+      scaleStage();
+    });
+
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); goToSlide(currentSlide + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToSlide(currentSlide - 1); }
+      else if (e.key === 'Home') goToSlide(0);
+      else if (e.key === 'End') goToSlide(totalSlides - 1);
+      else if (e.key === 'm' || e.key === 'M') tocDrawer.classList.contains('open') ? closeToc() : openToc();
+      else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape') closeToc();
+    });
+    goToSlide(0);
+
+    /* ============================================================
+       2. SLIDE 9: INTERACTIVE BST SIMULATOR
+       ============================================================ */
+    const BST_PRESETS = {
+      basic: [15, 7, 26, 3, 12, 31, 27],
+      skew:  [10, 20, 30, 40, 50],
+      quiz:  [17, 14, 66, 2, 28, 80, 34]
+    };
+
+    let bstRoot = null;
+    let bstDelMode = 'succ'; // 'succ' | 'pred'
+    let bstPathKeys = [];
+    let bstFoundKey = null;
+
+    const bstSvg = document.getElementById('bstSvg');
+    const bstInput = document.getElementById('bstInput');
+    const bstInsertBtn = document.getElementById('bstInsertBtn');
+    const bstSearchBtn = document.getElementById('bstSearchBtn');
+    const bstDeleteBtn = document.getElementById('bstDeleteBtn');
+    const bstClearBtn = document.getElementById('bstClearBtn');
+    const bstLog = document.getElementById('bstLog');
+    const bstInorder = document.getElementById('bstInorder');
+    const bstCount = document.getElementById('bstCount');
+    const bstHeight = document.getElementById('bstHeight');
+    const bstAvgCmp = document.getElementById('bstAvgCmp');
+
+    function bstInsertNode(root, key, path) {
+      if (!root) return { node: { key, left: null, right: null }, inserted: true };
+      path.push(root.key);
+      if (key < root.key) {
+        const res = bstInsertNode(root.left, key, path);
+        root.left = res.node;
+        return { node: root, inserted: res.inserted };
+      } else if (key > root.key) {
+        const res = bstInsertNode(root.right, key, path);
+        root.right = res.node;
+        return { node: root, inserted: res.inserted };
+      }
+      return { node: root, inserted: false };
+    }
+
+    function bstFindMin(node) {
+      let cur = node;
+      while (cur.left) cur = cur.left;
+      return cur;
+    }
+    function bstFindMax(node) {
+      let cur = node;
+      while (cur.right) cur = cur.right;
+      return cur;
+    }
+
+    function bstDeleteNode(root, key, mode, info) {
+      if (!root) return null;
+      info.path.push(root.key);
+      if (key < root.key) {
+        root.left = bstDeleteNode(root.left, key, mode, info);
+      } else if (key > root.key) {
+        root.right = bstDeleteNode(root.right, key, mode, info);
+      } else {
+        info.deleted = true;
+        if (!root.left && !root.right) {
+          info.detail = `Case 1 (단말 노드 ${key}) 삭제 완료.`;
+          return null;
+        }
+        if (!root.left) {
+          info.detail = `Case 2 (오른쪽 자식 1개) → ${root.right.key} 승격.`;
+          info.highlight = root.right.key;
+          return root.right;
+        }
+        if (!root.right) {
+          info.detail = `Case 2 (왼쪽 자식 1개) → ${root.left.key} 승격.`;
+          info.highlight = root.left.key;
+          return root.left;
+        }
+        if (mode === 'succ') {
+          const succ = bstFindMin(root.right);
+          info.detail = `Case 3 (자식 2개) → Successor(${succ.key})로 교체 후 오른쪽에서 ${succ.key} 삭제!`;
+          info.highlight = succ.key;
+          root.key = succ.key;
+          root.right = bstDeleteNode(root.right, succ.key, mode, { path: [], deleted: false });
+        } else {
+          const pred = bstFindMax(root.left);
+          info.detail = `Case 3 (자식 2개) → Predecessor(${pred.key})로 교체 후 왼쪽에서 ${pred.key} 삭제!`;
+          info.highlight = pred.key;
+          root.key = pred.key;
+          root.left = bstDeleteNode(root.left, pred.key, mode, { path: [], deleted: false });
+        }
+      }
+      return root;
+    }
+
+    function collectInorderAndStats(root) {
+      const inorder = [];
+      let totalDepth = 0;
+      let maxDepth = 0;
+      const positions = new Map();
+
+      function dfs(n, depth) {
+        if (!n) return;
+        if (depth > maxDepth) maxDepth = depth;
+        dfs(n.left, depth + 1);
+        const rank = inorder.length;
+        inorder.push(n.key);
+        totalDepth += depth;
+        positions.set(n, { rank, depth });
+        dfs(n.right, depth + 1);
+      }
+      dfs(root, 1);
+      return { inorder, totalDepth, maxDepth, positions };
+    }
+
+    function renderBST() {
+      const { inorder, totalDepth, maxDepth, positions } = collectInorderAndStats(bstRoot);
+      const n = inorder.length;
+
+      bstCount.textContent = n;
+      bstHeight.textContent = maxDepth;
+      bstAvgCmp.textContent = n > 0 ? `${(totalDepth / n).toFixed(2)}회` : '-';
+      bstInorder.textContent = n > 0 ? inorder.join(' → ') : '(비어 있음)';
+
+      if (n === 0) {
+        bstSvg.innerHTML = `<text x="590" y="160" text-anchor="middle" fill="#64748b" font-size="16" font-weight="700">BST가 비어 있습니다. 키를 입력하고 [삽입] 또는 프리셋을 선택하세요.</text>`;
+        return;
+      }
+
+      // Compute clean non-overlapping coordinates using inorder rank & depth
+      const padX = Math.max(60, 590 - n * 48);
+      const usableW = 1180 - padX * 2;
+      const stepX = n > 1 ? usableW / (n - 1) : 0;
+      const topY = 38;
+      const stepY = maxDepth > 1 ? Math.min(68, 240 / (maxDepth - 1)) : 0;
+      const radius = n > 14 ? 17 : 21;
+
+      const coords = new Map();
+      positions.forEach((p, node) => {
+        const x = n === 1 ? 590 : padX + p.rank * stepX;
+        const y = topY + (p.depth - 1) * stepY;
+        coords.set(node, { x, y });
+      });
+
+      let edgesSvg = '';
+      let nodesSvg = '';
+
+      function draw(node) {
+        if (!node) return;
+        const pos = coords.get(node);
+        if (node.left) {
+          const lp = coords.get(node.left);
+          const onPath = bstPathKeys.includes(node.key) && bstPathKeys.includes(node.left.key);
+          edgesSvg += `<line x1="${pos.x}" y1="${pos.y}" x2="${lp.x}" y2="${lp.y}" stroke="${onPath ? '#a78bfa' : '#334155'}" stroke-width="${onPath ? 3.5 : 2.3}"/>`;
+          draw(node.left);
+        }
+        if (node.right) {
+          const rp = coords.get(node.right);
+          const onPath = bstPathKeys.includes(node.key) && bstPathKeys.includes(node.right.key);
+          edgesSvg += `<line x1="${pos.x}" y1="${pos.y}" x2="${rp.x}" y2="${rp.y}" stroke="${onPath ? '#a78bfa' : '#334155'}" stroke-width="${onPath ? 3.5 : 2.3}"/>`;
+          draw(node.right);
+        }
+
+        const isFound = bstFoundKey === node.key;
+        const isPath = bstPathKeys.includes(node.key);
+        let fill = '#171633', stroke = '#475569', textFill = '#f8fafc', sw = 2.4;
+        if (isFound) {
+          fill = '#065f46'; stroke = '#34d399'; textFill = '#ecfdf5'; sw = 3.2;
+          nodesSvg += `<circle cx="${pos.x}" cy="${pos.y}" r="${radius + 7}" fill="none" stroke="#34d399" stroke-width="2" opacity="0.55"/>`;
+        } else if (isPath) {
+          fill = '#3730a3'; stroke = '#a78bfa'; textFill = '#fff'; sw = 3;
+        }
+        nodesSvg += `<circle cx="${pos.x}" cy="${pos.y}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        nodesSvg += `<text x="${pos.x}" y="${pos.y + 5.5}" text-anchor="middle" fill="${textFill}" font-size="${radius > 18 ? 15 : 13}" font-weight="800" class="mono">${node.key}</text>`;
+      }
+
+      draw(bstRoot);
+      bstSvg.innerHTML = edgesSvg + nodesSvg;
+    }
+
+    function loadBstPreset(name) {
+      bstRoot = null;
+      bstPathKeys = [];
+      bstFoundKey = null;
+      BST_PRESETS[name].forEach((k) => {
+        bstRoot = bstInsertNode(bstRoot, k, []).node;
+      });
+      const labels = {
+        basic: '강의 기본 예제 [15, 7, 26, 3, 12, 31, 27]',
+        skew:  '편향 트리 예제 [10, 20, 30, 40, 50] (최악 높이 h=5!)',
+        quiz:  '강의 퀴즈 트리 [17, 14, 66, 2, 28, 80, 34] (평균 비교 2.57회)'
+      };
+      bstLog.textContent = `${labels[name]} 로드 완료!`;
+      renderBST();
+    }
+
+    bstInsertBtn.addEventListener('click', () => {
+      const k = parseInt(bstInput.value, 10);
+      if (Number.isNaN(k)) return;
+      const path = [];
+      const res = bstInsertNode(bstRoot, k, path);
+      bstRoot = res.node;
+      if (res.inserted) {
+        path.push(k);
+        bstPathKeys = path;
+        bstFoundKey = k;
+        bstLog.textContent = `✅ 키 ${k} 삽입 완료! 탐색 경로: ${path.join(' → ')} (${path.length}단계)`;
+      } else {
+        bstPathKeys = path;
+        bstFoundKey = k;
+        bstLog.textContent = `⚠️ 키 ${k}는 이미 트리에 존재합니다. (중복 삽입 불가)`;
+      }
+      bstInput.value = Math.floor(Math.random() * 75) + 5;
+      renderBST();
+    });
+
+    bstSearchBtn.addEventListener('click', () => {
+      const k = parseInt(bstInput.value, 10);
+      if (Number.isNaN(k)) return;
+      const path = [];
+      let cur = bstRoot;
+      let found = false;
+      while (cur) {
+        path.push(cur.key);
+        if (k === cur.key) { found = true; break; }
+        cur = k < cur.key ? cur.left : cur.right;
+      }
+      bstPathKeys = path;
+      bstFoundKey = found ? k : null;
+      bstLog.textContent = found
+        ? `🔍 키 ${k} 탐색 성공! 비교 경로: ${path.join(' → ')} (총 ${path.length}회 비교)`
+        : `❌ 키 ${k} 탐색 실패! 비교 경로: ${path.length ? path.join(' → ') + ' → None' : '빈 트리'} (${path.length}회 비교)`;
+      renderBST();
+    });
+
+    bstDeleteBtn.addEventListener('click', () => {
+      const k = parseInt(bstInput.value, 10);
+      if (Number.isNaN(k)) return;
+      const info = { path: [], deleted: false, detail: '', highlight: null };
+      bstRoot = bstDeleteNode(bstRoot, k, bstDelMode, info);
+      bstPathKeys = info.path;
+      bstFoundKey = info.highlight;
+      bstLog.textContent = info.deleted
+        ? `🗑️ 키 ${k} 삭제! ${info.detail}`
+        : `❌ 삭제할 키 ${k}를 찾지 못했습니다.`;
+      renderBST();
+    });
+
+    bstInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') bstInsertBtn.click(); });
+
+    document.querySelectorAll('#bstDelModeBtns .sim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#bstDelModeBtns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        bstDelMode = btn.dataset.del;
+        bstLog.textContent = `삭제 방식이 [${bstDelMode === 'succ' ? 'Successor (우 최솟값)' : 'Predecessor (좌 최댓값)'}]으로 변경되었습니다.`;
+      });
+    });
+
+    document.querySelectorAll('#bstPresetBtns .sim-btn[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => loadBstPreset(btn.dataset.preset));
+    });
+
+    bstClearBtn.addEventListener('click', () => {
+      bstRoot = null; bstPathKeys = []; bstFoundKey = null;
+      bstLog.textContent = '트리를 비웠습니다. 새 키를 삽입해보세요!';
+      renderBST();
+    });
+
+    loadBstPreset('basic');
+  </script>
+</body>
+</html>

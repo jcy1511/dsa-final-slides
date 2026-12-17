@@ -1,0 +1,2780 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Part 1. 이진 트리 순회 &amp; 수식트리 — 자료구조 기말 총정리</title>
+  <style>
+    :root {
+      --bg-viewport: #050814;
+      --bg-slide: #0b1120;
+      --bg-surface: #111827;
+      --bg-card: #162033;
+      --bg-card-alt: #1a263d;
+      --bg-code: #080d1a;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent: #3b82f6;
+      --accent-light: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(59, 130, 246, 0.35);
+
+      --cyan: #06b6d4;
+      --cyan-light: #22d3ee;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --cyan-border: rgba(6, 182, 212, 0.35);
+
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --violet: #a855f7;
+      --violet-soft: rgba(168, 85, 247, 0.14);
+
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #111c36 0%, var(--bg-viewport) 70%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.15);
+      z-index: 200;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 9.09%;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.25s ease;
+    }
+
+    /* Floating Top Bar */
+    .top-bar {
+      position: fixed;
+      top: 10px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 150;
+      pointer-events: none;
+    }
+    .top-bar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.18s ease;
+      font-family: var(--font-sans);
+    }
+    .nav-pill:hover {
+      background: rgba(30, 41, 59, 0.95);
+      color: var(--text-main);
+      border-color: var(--accent-light);
+    }
+    .nav-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-light);
+    }
+
+    /* Stage Wrapper */
+    .app-shell {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 46px 20px 58px;
+    }
+    body.is-fullscreen .app-shell { padding: 8px; }
+    body.is-fullscreen .top-bar { opacity: 0.25; transition: opacity 0.2s; }
+    body.is-fullscreen .top-bar:hover { opacity: 1; }
+
+    .stage-frame {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-slide);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 28px 70px -15px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+    }
+    .slide.active {
+      display: flex;
+      animation: slideIn 0.22s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0.4; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Slide Chrome */
+    .slide-accent-line {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--cyan) 100%);
+      flex-shrink: 0;
+    }
+    .slide-header {
+      padding: 16px 40px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.75);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--cyan-light);
+      margin-bottom: 4px;
+    }
+    .kicker-badge {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-light);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+    }
+    .slide-title {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+    .slide-ref {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .slide-body {
+      flex: 1;
+      padding: 18px 40px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .slide-footer {
+      height: 34px;
+      padding: 0 40px;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* Bottom Controls */
+    .bottom-controls {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      z-index: 150;
+    }
+    .ctrl-btn {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+    .ctrl-btn:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .ctrl-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan-light);
+      min-width: 66px;
+      text-align: center;
+    }
+    .key-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+    }
+
+    /* TOC Sidebar Drawer */
+    .toc-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.6);
+      backdrop-filter: blur(3px);
+      z-index: 250;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toc-backdrop.open { opacity: 1; pointer-events: auto; }
+    .toc-drawer {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: 340px;
+      background: #0d1425;
+      border-right: 1px solid var(--border-strong);
+      z-index: 260;
+      transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 18px;
+    }
+    .toc-drawer.open { transform: translateX(0); }
+    .toc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .toc-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .toc-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .toc-close:hover { background: var(--bg-card); color: #fff; }
+    .toc-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-sub);
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .toc-item:hover { background: var(--bg-card); color: var(--text-main); }
+    .toc-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-light);
+    }
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-muted);
+    }
+    .toc-item.active .toc-num {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Layout Helpers */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 0; }
+    .grid-2-wide-left { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; min-height: 0; }
+    .grid-2-wide-right { display: grid; grid-template-columns: 0.88fr 1.12fr; gap: 16px; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; min-height: 0; }
+    .flex-1 { flex: 1; min-height: 0; }
+    .col-stack { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+
+    /* Cards & Callouts */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .dot.cyan { background: var(--cyan); }
+    .dot.emerald { background: var(--emerald); }
+    .dot.amber { background: var(--amber); }
+    .dot.rose { background: var(--rose); }
+    .dot.violet { background: var(--violet); }
+
+    .callout {
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      border-left: 3.5px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-sub);
+    }
+    .callout strong { color: var(--text-main); }
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+    .callout.danger {
+      border-left-color: var(--rose);
+      background: var(--rose-soft);
+    }
+    .callout.cyan {
+      border-left-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+    .callout.emerald {
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    ul.bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--text-sub);
+    }
+    ul.bullet-list li {
+      position: relative;
+      padding-left: 16px;
+    }
+    ul.bullet-list li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--cyan-light);
+      font-weight: 700;
+    }
+    ul.bullet-list strong { color: var(--text-main); }
+
+    /* Code Blocks */
+    .code-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .code-head {
+      background: #111b2e;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+    }
+    .code-lang {
+      color: var(--cyan-light);
+      font-size: 10.5px;
+      background: var(--cyan-soft);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+    pre.code {
+      padding: 11px 14px;
+      font-family: var(--font-mono);
+      font-size: 12.2px;
+      line-height: 1.52;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .kw { color: #c084fc; font-weight: 600; }
+    .fn { color: #60a5fa; }
+    .str { color: #34d399; }
+    .num { color: #fbbf24; }
+    .cm { color: #64748b; font-style: italic; }
+    .op { color: #22d3ee; }
+    .hl-line {
+      display: block;
+      background: rgba(59, 130, 246, 0.22);
+      margin: 0 -14px;
+      padding: 0 14px;
+      border-left: 3px solid var(--cyan);
+    }
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(59, 130, 246, 0.25);
+    }
+
+    /* Tables */
+    table.styled-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.styled-table th {
+      background: #172540;
+      color: var(--cyan-light);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    table.styled-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-sub);
+      vertical-align: middle;
+    }
+    table.styled-table tr:last-child td { border-bottom: none; }
+    table.styled-table tr:hover td { background: rgba(59, 130, 246, 0.06); }
+
+    /* Cover Slide */
+    .slide-cover {
+      background:
+        radial-gradient(circle at 82% 22%, rgba(6, 182, 212, 0.22), transparent 42%),
+        radial-gradient(circle at 18% 82%, rgba(59, 130, 246, 0.24), transparent 46%),
+        linear-gradient(135deg, #070d1c 0%, #0f1930 55%, #091224 100%);
+      padding: 52px 60px;
+      justify-content: space-between;
+    }
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 36px;
+      align-items: center;
+      flex: 1;
+    }
+    .cover-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--cyan-soft);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan-light);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+    .cover-title {
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 30%, #93c5fd 75%, #22d3ee 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 14px;
+    }
+    .cover-subtitle {
+      font-size: 19px;
+      color: var(--text-sub);
+      font-weight: 500;
+      margin-bottom: 28px;
+    }
+    .badge-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+    .kw-badge {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+    }
+    .kw-badge.blue { border-color: var(--accent-border); color: #93c5fd; background: var(--accent-soft); }
+    .kw-badge.cyan { border-color: var(--cyan-border); color: #67e8f9; background: var(--cyan-soft); }
+
+    /* Interactive Controls */
+    .sim-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      flex-shrink: 0;
+    }
+    .btn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sim-btn {
+      background: #1e293b;
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+    .sim-btn:hover:not(:disabled) {
+      border-color: var(--accent-light);
+      color: #fff;
+      background: #27354d;
+    }
+    .sim-btn.active {
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      border-color: var(--accent-light);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
+    }
+    .sim-btn.cyan-active {
+      background: linear-gradient(135deg, var(--cyan), #0891b2);
+      border-color: var(--cyan-light);
+      color: #fff;
+    }
+    .sim-btn.play {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+    .sim-btn.play:hover { background: var(--emerald); color: #052e16; }
+    .sim-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .svg-stage {
+      background: #0a1020;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .ds-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-height: 34px;
+    }
+    .ds-chip {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: #93c5fd;
+    }
+    .ds-chip.visited {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+    .ds-chip.current {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: #67e8f9;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
+    }
+    .ds-chip.token-done {
+      opacity: 0.45;
+      background: rgba(148, 163, 184, 0.1);
+      border-color: var(--border);
+      color: var(--text-muted);
+    }
+    .ds-empty {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .step-log {
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid var(--cyan-border);
+      border-radius: 9px;
+      padding: 9px 13px;
+      line-height: 1.45;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+    }
+
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .check-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+    .check-num {
+      width: 26px; height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .check-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .check-desc {
+      font-size: 12.3px;
+      line-height: 1.45;
+      color: var(--text-sub);
+    }
+
+    /* SVG Text Helpers */
+    svg text { font-family: var(--font-sans); user-select: none; }
+    svg text.mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <!-- Progress Bar -->
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- Top Navigation Bar -->
+  <div class="top-bar">
+    <div class="top-bar-group">
+      <a href="index.html" class="nav-pill" title="전체 목차(index.html)로 돌아가기">← index.html</a>
+      <button class="nav-pill" id="tocToggleBtn" title="슬라이드 목차 열기 (M)">☰ 목차</button>
+    </div>
+    <div class="top-bar-group">
+      <button class="nav-pill" id="fullscreenBtn" title="전체화면 전환 (F)">⛶ 전체화면</button>
+    </div>
+  </div>
+
+  <!-- TOC Drawer -->
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+  <aside class="toc-drawer" id="tocDrawer" aria-label="슬라이드 목차">
+    <div class="toc-header">
+      <div class="toc-title">Part 1. 이진 트리 순회 &amp; 수식트리</div>
+      <button class="toc-close" id="tocCloseBtn">✕</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </aside>
+
+  <!-- Main 16:9 Stage -->
+  <main class="app-shell">
+    <div class="stage-frame" id="stageFrame">
+
+      <!-- ================= SLIDE 1: 표지 ================= -->
+      <section class="slide slide-cover active" data-title="표지 — Part 1. 이진 트리 순회 &amp; 수식트리">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-tag">📘 자료구조 및 알고리즘 · 기말고사 총정리</div>
+            <h1 class="cover-title">Part 1.<br/>이진 트리 순회 &amp; 수식트리</h1>
+            <p class="cover-subtitle">통합본 p.1~32 핵심 개념 · 비재귀 스택/큐 구현 · 인터랙티브 시뮬레이터</p>
+            <div class="badge-wrap">
+              <span class="kw-badge blue">Preorder (NLR)</span>
+              <span class="kw-badge blue">Inorder (LNR)</span>
+              <span class="kw-badge blue">Postorder (LRN)</span>
+              <span class="kw-badge cyan">Level-order (BFS)</span>
+              <span class="kw-badge">Stack / Queue</span>
+              <span class="kw-badge cyan">Expression Tree</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; align-items:center;">
+            <svg viewBox="0 0 420 380" width="410" height="370">
+              <defs>
+                <linearGradient id="gBlueCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#3b82f6"/>
+                  <stop offset="100%" stop-color="#06b6d4"/>
+                </linearGradient>
+                <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="5" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <!-- Decorative Background Rings -->
+              <circle cx="210" cy="190" r="165" fill="none" stroke="rgba(59,130,246,0.12)" stroke-width="1.5" stroke-dasharray="6 6"/>
+              <circle cx="210" cy="190" r="120" fill="none" stroke="rgba(6,182,212,0.12)" stroke-width="1"/>
+              <!-- Edges -->
+              <g stroke="#334155" stroke-width="3" stroke-linecap="round">
+                <line x1="210" y1="68" x2="115" y2="155"/>
+                <line x1="210" y1="68" x2="305" y2="155"/>
+                <line x1="115" y1="155" x2="65" y2="255"/>
+                <line x1="115" y1="155" x2="165" y2="255"/>
+                <line x1="305" y1="155" x2="255" y2="255"/>
+                <line x1="305" y1="155" x2="355" y2="255"/>
+              </g>
+              <!-- Traversal Flow Arc -->
+              <path d="M 210 34 C 110 34, 48 120, 48 255" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 4" opacity="0.65"/>
+              <!-- Nodes -->
+              <g filter="url(#glow)">
+                <circle cx="210" cy="68" r="28" fill="url(#gBlueCyan)"/>
+                <text x="210" y="76" text-anchor="middle" fill="#fff" font-size="24" font-weight="800" class="mono">+</text>
+              </g>
+              <g>
+                <circle cx="115" cy="155" r="25" fill="#1e293b" stroke="#3b82f6" stroke-width="3"/>
+                <text x="115" y="163" text-anchor="middle" fill="#93c5fd" font-size="22" font-weight="800" class="mono">*</text>
+
+                <circle cx="305" cy="155" r="25" fill="#1e293b" stroke="#06b6d4" stroke-width="3"/>
+                <text x="305" y="163" text-anchor="middle" fill="#67e8f9" font-size="22" font-weight="800" class="mono">/</text>
+
+                <circle cx="65" cy="255" r="22" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+                <text x="65" y="262" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700" class="mono">3</text>
+
+                <circle cx="165" cy="255" r="22" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+                <text x="165" y="262" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700" class="mono">2</text>
+
+                <circle cx="255" cy="255" r="22" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+                <text x="255" y="262" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700" class="mono">5</text>
+
+                <circle cx="355" cy="255" r="22" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+                <text x="355" y="262" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700" class="mono">6</text>
+              </g>
+              <!-- Bottom Caption Pill -->
+              <rect x="65" y="318" width="290" height="36" rx="10" fill="rgba(15,23,42,0.85)" stroke="rgba(59,130,246,0.4)"/>
+              <text x="210" y="341" text-anchor="middle" fill="#cbd5e1" font-size="13.5" font-weight="600" class="mono">(3 * 2) + (5 / 6) = 6.833</text>
+            </svg>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:16px; font-size:13px; color:var(--text-muted);">
+          <span>키보드 <code class="inline">←</code> <code class="inline">→</code> 로 슬라이드 이동 · <code class="inline">M</code> 목차 · <code class="inline">F</code> 전체화면</span>
+          <span style="color:var(--cyan-light); font-weight:700;">11 Slides · 2 Interactive Simulators</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 2: 이진 트리 순회 개요 ================= -->
+      <section class="slide" data-title="이진 트리 순회(Traversal) 개요">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">CONCEPT</span> Binary Tree Traversal</div>
+            <h2 class="slide-title">이진 트리 순회(Traversal) 개요</h2>
+          </div>
+          <div class="slide-ref">통합본 p.1 ~ 2</div>
+        </div>
+        <div class="slide-body">
+          <div class="callout cyan">
+            <strong>트리 순회(Traversal) 정의:</strong> 트리의 모든 노드를 누락이나 중복 없이 <strong>체계적으로 정확히 한 번씩 방문</strong>하는 가장 기본적인 트리 연산. 모든 순회의 시간 복잡도는 <code class="inline">O(n)</code>.
+          </div>
+
+          <div class="grid-2 flex-1">
+            <!-- Left: Classification SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>순회 방식 분류 (DFS vs BFS)</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 560 360" width="100%" height="100%">
+                  <!-- Root Box -->
+                  <rect x="175" y="14" width="210" height="42" rx="10" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.5"/>
+                  <text x="280" y="40" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">이진 트리 순회 (Traversal)</text>
+
+                  <!-- Branch Lines -->
+                  <path d="M 280 56 L 280 82 L 150 82 L 150 105" fill="none" stroke="#60a5fa" stroke-width="2"/>
+                  <path d="M 280 82 L 430 82 L 430 105" fill="none" stroke="#22d3ee" stroke-width="2"/>
+
+                  <!-- DFS Box -->
+                  <rect x="25" y="105" width="250" height="46" rx="10" fill="rgba(59,130,246,0.16)" stroke="#3b82f6" stroke-width="1.5"/>
+                  <text x="150" y="126" text-anchor="middle" fill="#93c5fd" font-size="14" font-weight="800">표준 순회 (DFS · 깊이 우선)</text>
+                  <text x="150" y="143" text-anchor="middle" fill="#94a3b8" font-size="11.5">재귀 (시스템 스택) 또는 명시적 Stack</text>
+
+                  <!-- BFS Box -->
+                  <rect x="305" y="105" width="235" height="46" rx="10" fill="rgba(6,182,212,0.16)" stroke="#06b6d4" stroke-width="1.5"/>
+                  <text x="422" y="126" text-anchor="middle" fill="#67e8f9" font-size="14" font-weight="800">층별 순회 (BFS · 너비 우선)</text>
+                  <text x="422" y="143" text-anchor="middle" fill="#94a3b8" font-size="11.5">Queue (FIFO) 활용</text>
+
+                  <!-- DFS Sub-items -->
+                  <line x1="150" y1="151" x2="150" y2="175" stroke="#475569" stroke-width="2"/>
+                  <rect x="25" y="175" width="250" height="48" rx="9" fill="#162033" stroke="#3b82f6"/>
+                  <text x="40" y="196" fill="#60a5fa" font-size="13.5" font-weight="800">전위 순회 (Preorder · VLR)</text>
+                  <text x="40" y="214" fill="#cbd5e1" font-size="12">루트(V) → 왼쪽(L) → 오른쪽(R)</text>
+
+                  <rect x="25" y="234" width="250" height="48" rx="9" fill="#162033" stroke="#10b981"/>
+                  <text x="40" y="255" fill="#34d399" font-size="13.5" font-weight="800">중위 순회 (Inorder · LVR)</text>
+                  <text x="40" y="273" fill="#cbd5e1" font-size="12">왼쪽(L) → 루트(V) → 오른쪽(R)</text>
+
+                  <rect x="25" y="293" width="250" height="48" rx="9" fill="#162033" stroke="#a855f7"/>
+                  <text x="40" y="314" fill="#c084fc" font-size="13.5" font-weight="800">후위 순회 (Postorder · LRV)</text>
+                  <text x="40" y="332" fill="#cbd5e1" font-size="12">왼쪽(L) → 오른쪽(R) → 루트(V)</text>
+
+                  <!-- BFS Sub-item -->
+                  <line x1="422" y1="151" x2="422" y2="175" stroke="#475569" stroke-width="2"/>
+                  <rect x="305" y="175" width="235" height="92" rx="9" fill="#162033" stroke="#06b6d4"/>
+                  <text x="320" y="198" fill="#22d3ee" font-size="13.5" font-weight="800">레벨 순회 (Level-order)</text>
+                  <text x="320" y="219" fill="#cbd5e1" font-size="12">위층(Level 1) → 아래층 순서로</text>
+                  <text x="320" y="238" fill="#cbd5e1" font-size="12">각 층에서는 왼쪽 → 오른쪽 방문</text>
+                  <text x="320" y="257" fill="#94a3b8" font-size="11.5" class="mono">collections.deque 권장</text>
+
+                  <rect x="305" y="282" width="235" height="59" rx="9" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.35)"/>
+                  <text x="320" y="304" fill="#fbbf24" font-size="12.5" font-weight="800">💡 암기 팁 (루트 V의 위치)</text>
+                  <text x="320" y="324" fill="#cbd5e1" font-size="11.8">전위(앞) · 중위(가운데) · 후위(뒤)</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right: Root / Left / Right Block Diagram -->
+            <div class="card">
+              <div class="card-title"><span class="dot cyan"></span>표준 순회 방문 순서 도식 (V · L · R)</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 560 360" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+                    </marker>
+                    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                    </marker>
+                    <marker id="arrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+                    </marker>
+                  </defs>
+
+                  <!-- Preorder Mini -->
+                  <g transform="translate(15, 16)">
+                    <rect x="0" y="0" width="168" height="215" rx="10" fill="#131c31" stroke="rgba(59,130,246,0.4)"/>
+                    <text x="84" y="24" text-anchor="middle" fill="#60a5fa" font-size="13.5" font-weight="800">전위 (V → L → R)</text>
+                    <line x1="84" y1="68" x2="46" y2="128" stroke="#475569" stroke-width="2"/>
+                    <line x1="84" y1="68" x2="122" y2="128" stroke="#475569" stroke-width="2"/>
+                    <circle cx="84" cy="64" r="20" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+                    <text x="84" y="69" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">root</text>
+                    <polygon points="46,115 16,178 76,178" fill="#1e293b" stroke="#60a5fa" stroke-width="1.5"/>
+                    <text x="46" y="164" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700">Left</text>
+                    <polygon points="122,115 92,178 152,178" fill="#1e293b" stroke="#60a5fa" stroke-width="1.5"/>
+                    <text x="122" y="164" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700">Right</text>
+                    <!-- Order Badges -->
+                    <circle cx="107" cy="48" r="10" fill="#3b82f6"/><text x="107" y="52" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">1</text>
+                    <circle cx="24" cy="126" r="10" fill="#3b82f6"/><text x="24" y="130" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">2</text>
+                    <circle cx="144" cy="126" r="10" fill="#3b82f6"/><text x="144" y="130" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">3</text>
+                    <path d="M 65 76 Q 38 92 38 112" fill="none" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrBlue)"/>
+                    <path d="M 68 188 Q 84 202 106 188" fill="none" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrBlue)"/>
+                  </g>
+
+                  <!-- Inorder Mini -->
+                  <g transform="translate(196, 16)">
+                    <rect x="0" y="0" width="168" height="215" rx="10" fill="#131c31" stroke="rgba(16,185,129,0.4)"/>
+                    <text x="84" y="24" text-anchor="middle" fill="#34d399" font-size="13.5" font-weight="800">중위 (L → V → R)</text>
+                    <line x1="84" y1="68" x2="46" y2="128" stroke="#475569" stroke-width="2"/>
+                    <line x1="84" y1="68" x2="122" y2="128" stroke="#475569" stroke-width="2"/>
+                    <circle cx="84" cy="64" r="20" fill="#047857" stroke="#6ee7b7" stroke-width="2"/>
+                    <text x="84" y="69" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">root</text>
+                    <polygon points="46,115 16,178 76,178" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+                    <text x="46" y="164" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700">Left</text>
+                    <polygon points="122,115 92,178 152,178" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+                    <text x="122" y="164" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700">Right</text>
+                    <circle cx="24" cy="126" r="10" fill="#10b981"/><text x="24" y="130" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">1</text>
+                    <circle cx="107" cy="48" r="10" fill="#10b981"/><text x="107" y="52" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">2</text>
+                    <circle cx="144" cy="126" r="10" fill="#10b981"/><text x="144" y="130" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">3</text>
+                    <path d="M 38 112 Q 42 84 62 72" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrGreen)"/>
+                    <path d="M 105 72 Q 126 84 126 112" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrGreen)"/>
+                  </g>
+
+                  <!-- Postorder Mini -->
+                  <g transform="translate(377, 16)">
+                    <rect x="0" y="0" width="168" height="215" rx="10" fill="#131c31" stroke="rgba(168,85,247,0.4)"/>
+                    <text x="84" y="24" text-anchor="middle" fill="#c084fc" font-size="13.5" font-weight="800">후위 (L → R → V)</text>
+                    <line x1="84" y1="68" x2="46" y2="128" stroke="#475569" stroke-width="2"/>
+                    <line x1="84" y1="68" x2="122" y2="128" stroke="#475569" stroke-width="2"/>
+                    <circle cx="84" cy="64" r="20" fill="#7e22ce" stroke="#d8b4fe" stroke-width="2"/>
+                    <text x="84" y="69" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">root</text>
+                    <polygon points="46,115 16,178 76,178" fill="#1e293b" stroke="#c084fc" stroke-width="1.5"/>
+                    <text x="46" y="164" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700">Left</text>
+                    <polygon points="122,115 92,178 152,178" fill="#1e293b" stroke="#c084fc" stroke-width="1.5"/>
+                    <text x="122" y="164" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700">Right</text>
+                    <circle cx="24" cy="126" r="10" fill="#a855f7"/><text x="24" y="130" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">1</text>
+                    <circle cx="144" cy="126" r="10" fill="#a855f7"/><text x="144" y="130" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">2</text>
+                    <circle cx="107" cy="48" r="10" fill="#a855f7"/><text x="107" y="52" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">3</text>
+                    <path d="M 68 188 Q 84 202 106 188" fill="none" stroke="#c084fc" stroke-width="2" marker-end="url(#arrViolet)"/>
+                    <path d="M 126 112 Q 126 84 106 72" fill="none" stroke="#c084fc" stroke-width="2" marker-end="url(#arrViolet)"/>
+                  </g>
+
+                  <!-- Level-order Strip -->
+                  <g transform="translate(15, 246)">
+                    <rect x="0" y="0" width="530" height="98" rx="10" fill="#131c31" stroke="rgba(6,182,212,0.4)"/>
+                    <text x="18" y="25" fill="#22d3ee" font-size="13.5" font-weight="800">층별 순회 (Level-order · BFS)</text>
+                    <line x1="18" y1="48" x2="512" y2="48" stroke="rgba(6,182,212,0.28)" stroke-dasharray="4 4"/>
+                    <text x="24" y="43" fill="#94a3b8" font-size="11" class="mono">Level 1</text>
+                    <circle cx="275" cy="40" r="13" fill="#0891b2"/><text x="275" y="44" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">1</text>
+
+                    <line x1="18" y1="80" x2="512" y2="80" stroke="rgba(6,182,212,0.28)" stroke-dasharray="4 4"/>
+                    <text x="24" y="75" fill="#94a3b8" font-size="11" class="mono">Level 2</text>
+                    <circle cx="195" cy="74" r="13" fill="#0e7490"/><text x="195" y="78" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">2</text>
+                    <circle cx="355" cy="74" r="13" fill="#0e7490"/><text x="355" y="78" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">3</text>
+                    <text x="415" y="78" fill="#67e8f9" font-size="12" font-weight="700">왼쪽 → 오른쪽 ➔</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>2 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 3: 전위 순회 ================= -->
+      <section class="slide" data-title="전위 순회 (Preorder: V → L → R)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">DFS · NLR</span> Preorder Traversal</div>
+            <h2 class="slide-title">전위 순회 (Preorder: V → L → R)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.3 ~ 5</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Application + SVG Document TOC -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>특징 &amp; 대표 응용: 구조화된 문서 목차 출력</div>
+                <ul class="bullet-list">
+                  <li><strong>루트(상위 항목)를 가장 먼저 방문</strong>한 뒤 왼쪽·오른쪽 서브트리를 탐색.</li>
+                  <li>트리 복사(Clone), 전위 표기식 생성, 계층적 문서 목차 출력에 활용.</li>
+                </ul>
+              </div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 560 300" width="100%" height="100%">
+                  <!-- Edges -->
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="280" y1="45" x2="155" y2="125"/>
+                    <line x1="280" y1="45" x2="405" y2="125"/>
+                    <line x1="155" y1="125" x2="90" y2="215"/>
+                    <line x1="155" y1="125" x2="220" y2="215"/>
+                    <line x1="405" y1="125" x2="340" y2="215"/>
+                    <line x1="405" y1="125" x2="470" y2="215"/>
+                  </g>
+                  <!-- Nodes -->
+                  <g>
+                    <rect x="215" y="22" width="130" height="40" rx="10" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+                    <text x="280" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">① 자료구조</text>
+
+                    <rect x="95" y="105" width="120" height="38" rx="9" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                    <text x="155" y="129" text-anchor="middle" fill="#93c5fd" font-size="13.5" font-weight="700">② 2. 기초</text>
+
+                    <rect x="345" y="105" width="120" height="38" rx="9" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+                    <text x="405" y="129" text-anchor="middle" fill="#67e8f9" font-size="13.5" font-weight="700">⑤ 3. 고급</text>
+
+                    <rect x="35" y="196" width="110" height="36" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                    <text x="90" y="219" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="700">③ 2.1 스택</text>
+
+                    <rect x="165" y="196" width="110" height="36" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                    <text x="220" y="219" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="700">④ 2.2 큐</text>
+
+                    <rect x="285" y="196" width="110" height="36" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                    <text x="340" y="219" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="700">⑥ 3.1 트리</text>
+
+                    <rect x="415" y="196" width="110" height="36" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                    <text x="470" y="219" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="700">⑦ 3.2 그래프</text>
+                  </g>
+                  <rect x="24" y="254" width="512" height="32" rx="8" fill="rgba(59,130,246,0.12)" stroke="rgba(59,130,246,0.3)"/>
+                  <text x="280" y="275" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="600">출력: 자료구조 → 2.기초 → 2.1스택 → 2.2큐 → 3.고급 → 3.1트리 → 3.2그래프</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right: Recursive & Iterative Stack Code + Exam Tip -->
+            <div class="col-stack">
+              <div class="code-box">
+                <div class="code-head">
+                  <span>재귀 구현 (Recursive)</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="kw">def</span> <span class="fn">preorder</span>(self, n):
+    <span class="kw">if</span> n <span class="kw">and</span> n.item <span class="kw">is not None</span>:
+        <span class="fn">print</span>(n.item, end=<span class="str">' '</span>)       <span class="cm"># 1. V (루트 방문)</span>
+        <span class="kw">if</span> n.left:  self.<span class="fn">preorder</span>(n.left)   <span class="cm"># 2. L</span>
+        <span class="kw">if</span> n.right: self.<span class="fn">preorder</span>(n.right)  <span class="cm"># 3. R</span></pre>
+              </div>
+
+              <div class="code-box">
+                <div class="code-head">
+                  <span>스택(비재귀) 구현 — 오른쪽 먼저 push!</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="kw">def</span> <span class="fn">preorder_stack</span>(root):
+    <span class="kw">if not</span> root: <span class="kw">return</span>
+    s = [root]
+    <span class="kw">while</span> s:
+        node = s.<span class="fn">pop</span>()
+        <span class="fn">visit</span>(node)
+<span class="hl-line">        <span class="kw">if</span> node.right: s.<span class="fn">append</span>(node.right) <span class="cm"># 먼저 push!</span></span>
+<span class="hl-line">        <span class="kw">if</span> node.left:  s.<span class="fn">append</span>(node.left)  <span class="cm"># 나중 push → 먼저 pop</span></span></pre>
+              </div>
+
+              <div class="callout warn">
+                <strong>⚠️ 기말 시험 주의 (강의자료 p.4 함정):</strong><br/>
+                강의 수도코드에 <code class="inline">elif tree_node.left</code>로 표기되어 있으나, 두 자식이 모두 있을 때 왼쪽이 누락됩니다. 실제 코드에서는 반드시 <strong>독립된 <code class="inline">if</code> 문 2개</strong>로 작성해야 합니다! (LIFO이므로 <strong>right → left</strong> 순 push)
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>3 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 4: 중위 순회 ================= -->
+      <section class="slide" data-title="중위 순회 (Inorder: L → V → R)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">DFS · LNR</span> Inorder Traversal</div>
+            <h2 class="slide-title">중위 순회 (Inorder: L → V → R)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.6 ~ 8</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Concept + Recursive & Stack Code -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot emerald"></span>특징 &amp; 핵심 응용</div>
+                <ul class="bullet-list">
+                  <li>왼쪽 서브트리 끝까지 내려간 뒤 <strong>루트를 방문</strong>하고 오른쪽으로 이동.</li>
+                  <li><strong>수식트리</strong>에서 중위 순회 → <strong>중위 표기식 (Infix)</strong> 출력.</li>
+                  <li><strong>이진 탐색 트리(BST)</strong>에서 중위 순회 → <strong>오름차순 정렬 결과</strong> 출력!</li>
+                </ul>
+              </div>
+
+              <div class="code-box">
+                <div class="code-head">
+                  <span>재귀 구현 (Recursive)</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="kw">def</span> <span class="fn">inorder</span>(self, n):
+    <span class="kw">if</span> n <span class="kw">and</span> n.item <span class="kw">is not None</span>:
+        <span class="kw">if</span> n.left:  self.<span class="fn">inorder</span>(n.left)   <span class="cm"># 1. L</span>
+        <span class="fn">print</span>(n.item, end=<span class="str">' '</span>)             <span class="cm"># 2. V</span>
+        <span class="kw">if</span> n.right: self.<span class="fn">inorder</span>(n.right)  <span class="cm"># 3. R</span></pre>
+              </div>
+
+              <div class="code-box flex-1">
+                <div class="code-head">
+                  <span>스택(비재귀) 구현</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code">s, node = [], root
+<span class="kw">while</span> s <span class="kw">or</span> node <span class="kw">is not None</span>:
+    <span class="kw">if</span> node <span class="kw">is not None</span>:
+        s.<span class="fn">append</span>(node)          <span class="cm"># 왼쪽 끝까지 push</span>
+        node = node.left
+    <span class="kw">else</span>:
+        node = s.<span class="fn">pop</span>()          <span class="cm"># 더 못 가면 pop 후 방문</span>
+        <span class="fn">visit</span>(node)
+        node = node.right       <span class="cm"># 오른쪽 서브트리로 이동</span></pre>
+              </div>
+            </div>
+
+            <!-- Right: SVG Expression Tree Inorder Visualization -->
+            <div class="card">
+              <div class="card-title"><span class="dot cyan"></span>수식트리 중위 순회 순서 시각화</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 560 390" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrIn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                    </marker>
+                  </defs>
+                  <!-- Tree Edges -->
+                  <g stroke="#475569" stroke-width="3">
+                    <line x1="280" y1="75" x2="150" y2="175"/>
+                    <line x1="280" y1="75" x2="410" y2="175"/>
+                    <line x1="150" y1="175" x2="80" y2="285"/>
+                    <line x1="150" y1="175" x2="220" y2="285"/>
+                    <line x1="410" y1="175" x2="340" y2="285"/>
+                    <line x1="410" y1="175" x2="480" y2="285"/>
+                  </g>
+
+                  <!-- Visit Order Dashed Arrows -->
+                  <g fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrIn)" opacity="0.85">
+                    <path d="M 92 258 L 132 198"/>
+                    <path d="M 168 198 L 208 258"/>
+                    <path d="M 228 258 Q 245 160 268 104"/>
+                    <path d="M 294 102 Q 320 175 334 256"/>
+                    <path d="M 352 258 L 392 198"/>
+                    <path d="M 428 198 L 468 258"/>
+                  </g>
+
+                  <!-- Nodes -->
+                  <g>
+                    <!-- Root + -->
+                    <circle cx="280" cy="75" r="28" fill="#1e293b" stroke="#3b82f6" stroke-width="3"/>
+                    <text x="280" y="83" text-anchor="middle" fill="#fff" font-size="24" font-weight="800" class="mono">+</text>
+                    <circle cx="306" cy="52" r="13" fill="#10b981"/><text x="306" y="57" text-anchor="middle" fill="#052e16" font-size="13" font-weight="900">4</text>
+
+                    <!-- * -->
+                    <circle cx="150" cy="175" r="26" fill="#1e293b" stroke="#3b82f6" stroke-width="3"/>
+                    <text x="150" y="184" text-anchor="middle" fill="#93c5fd" font-size="24" font-weight="800" class="mono">*</text>
+                    <circle cx="174" cy="153" r="13" fill="#10b981"/><text x="174" y="158" text-anchor="middle" fill="#052e16" font-size="13" font-weight="900">2</text>
+
+                    <!-- / -->
+                    <circle cx="410" cy="175" r="26" fill="#1e293b" stroke="#06b6d4" stroke-width="3"/>
+                    <text x="410" y="183" text-anchor="middle" fill="#67e8f9" font-size="22" font-weight="800" class="mono">/</text>
+                    <circle cx="434" cy="153" r="13" fill="#10b981"/><text x="434" y="158" text-anchor="middle" fill="#052e16" font-size="13" font-weight="900">6</text>
+
+                    <!-- Leaves a, b, c, d -->
+                    <circle cx="80" cy="285" r="24" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+                    <text x="80" y="292" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700" class="mono">a</text>
+                    <circle cx="56" cy="264" r="13" fill="#10b981"/><text x="56" y="269" text-anchor="middle" fill="#052e16" font-size="13" font-weight="900">1</text>
+
+                    <circle cx="220" cy="285" r="24" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+                    <text x="220" y="292" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700" class="mono">b</text>
+                    <circle cx="244" cy="264" r="13" fill="#10b981"/><text x="244" y="269" text-anchor="middle" fill="#052e16" font-size="13" font-weight="900">3</text>
+
+                    <circle cx="340" cy="285" r="24" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+                    <text x="340" y="292" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700" class="mono">c</text>
+                    <circle cx="316" cy="264" r="13" fill="#10b981"/><text x="316" y="269" text-anchor="middle" fill="#052e16" font-size="13" font-weight="900">5</text>
+
+                    <circle cx="480" cy="285" r="24" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+                    <text x="480" y="292" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700" class="mono">d</text>
+                    <circle cx="504" cy="264" r="13" fill="#10b981"/><text x="504" y="269" text-anchor="middle" fill="#052e16" font-size="13" font-weight="900">7</text>
+                  </g>
+
+                  <!-- Result Banner -->
+                  <rect x="30" y="335" width="500" height="40" rx="10" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.4)"/>
+                  <text x="280" y="360" text-anchor="middle" fill="#6ee7b7" font-size="14.5" font-weight="800" class="mono">1(a) → 2(*) → 3(b) → 4(+) → 5(c) → 6(/) → 7(d)</text>
+                </svg>
+              </div>
+              <div class="callout emerald" style="font-size:12.5px;">
+                <strong>핵심 포인트:</strong> 비재귀 스택에서 <code class="inline">while s or node is not None</code> 조건이 중요! 루트를 pop해 스택이 비더라도 <code class="inline">node = node.right</code>가 남아 있으면 계속 탐색해야 합니다.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>4 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 5: 후위 순회 ================= -->
+      <section class="slide" data-title="후위 순회 (Postorder: L → R → V)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">DFS · LRN</span> Postorder Traversal</div>
+            <h2 class="slide-title">후위 순회 (Postorder: L → R → V)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.9 ~ 13</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: 2 Stack Implementation Comparisons -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot violet"></span>스택(비재귀) 구현 2가지 비교</div>
+                <div class="grid-2" style="gap:10px;">
+                  <div class="code-box">
+                    <div class="code-head">
+                      <span>① 2-Stack 방식 (직관적)</span>
+                      <span class="code-lang">V→R→L 반전</span>
+                    </div>
+                    <pre class="code" style="font-size:11.6px;">s, t = [root], []
+<span class="kw">while</span> s:
+    n = s.<span class="fn">pop</span>()
+    t.<span class="fn">append</span>(n)       <span class="cm"># 결과 스택</span>
+    <span class="kw">if</span> n.left:  s.<span class="fn">append</span>(n.left)
+    <span class="kw">if</span> n.right: s.<span class="fn">append</span>(n.right)
+<span class="kw">while</span> t:
+    <span class="fn">visit</span>(t.<span class="fn">pop</span>())    <span class="cm"># L→R→V!</span></pre>
+                  </div>
+
+                  <div class="code-box">
+                    <div class="code-head">
+                      <span>② 1-Stack + lastVisited</span>
+                      <span class="code-lang">공간 효율</span>
+                    </div>
+                    <pre class="code" style="font-size:11.6px;">s, cur, last = [], root, <span class="kw">None</span>
+<span class="kw">while</span> s <span class="kw">or</span> cur:
+    <span class="kw">if</span> cur:
+        s.<span class="fn">append</span>(cur); cur = cur.left
+    <span class="kw">else</span>:
+        peek = s[-<span class="num">1</span>]
+        <span class="kw">if</span> peek.right <span class="kw">and</span> last != peek.right:
+            cur = peek.right
+        <span class="kw">else</span>:
+            <span class="fn">visit</span>(peek)
+            last = s.<span class="fn">pop</span>()</pre>
+                  </div>
+                </div>
+              </div>
+
+              <div class="callout cyan" style="font-size:12.8px;">
+                <strong>① 2-Stack 원리:</strong> <code class="inline">s</code>에 <code class="inline">left → right</code> 순으로 넣으면 <code class="inline">t</code>에는 <strong>역전위(<code class="inline">V → R → L</code>)</strong> 순으로 쌓임. 마지막에 <code class="inline">t</code>를 모두 pop하면 정확히 뒤집혀 <strong><code class="inline">L → R → V</code></strong>가 됩니다.
+              </div>
+              <div class="callout warn" style="font-size:12.8px;">
+                <strong>② 1-Stack <code class="inline">lastVisited</code>의 역할:</strong> 스택 top(<code class="inline">peek</code>)의 오른쪽 자식이 존재할 때, <em>"방금 오른쪽 서브트리 탐색을 끝내고 돌아온 것인지"</em> 구분하기 위해 직전 방문 노드를 기억합니다.
+              </div>
+            </div>
+
+            <!-- Right: Directory Size Application SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot cyan"></span>응용: 디렉토리 용량 계산 (Bottom-Up)</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 460 390" width="100%" height="100%">
+                  <defs>
+                    <marker id="arrUp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                    </marker>
+                  </defs>
+                  <!-- Tree Edges -->
+                  <g stroke="#475569" stroke-width="2.5">
+                    <line x1="230" y1="68" x2="115" y2="178"/>
+                    <line x1="230" y1="68" x2="330" y2="178"/>
+                    <line x1="330" y1="178" x2="255" y2="295"/>
+                    <line x1="330" y1="178" x2="400" y2="295"/>
+                  </g>
+
+                  <!-- Bottom-up Sum Arrows -->
+                  <g fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrUp)">
+                    <path d="M 135 150 L 200 94"/>
+                    <path d="M 312 150 L 256 94"/>
+                    <path d="M 270 266 L 315 208"/>
+                    <path d="M 385 266 L 346 208"/>
+                  </g>
+
+                  <!-- Nodes -->
+                  <g>
+                    <!-- 나의문서 -->
+                    <rect x="148" y="34" width="164" height="58" rx="12" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+                    <text x="230" y="58" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="800">📁 나의문서 (⑤)</text>
+                    <text x="230" y="79" text-anchor="middle" fill="#bae6fd" font-size="13" font-weight="700" class="mono">100 + 60 = 160MB</text>
+
+                    <!-- 음악 -->
+                    <rect x="42" y="152" width="146" height="54" rx="10" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                    <text x="115" y="175" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="800">🎵 음악 (①)</text>
+                    <text x="115" y="195" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700" class="mono">100MB</text>
+
+                    <!-- 사진 -->
+                    <rect x="255" y="152" width="150" height="54" rx="10" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+                    <text x="330" y="175" text-anchor="middle" fill="#e2e8f0" font-size="13.5" font-weight="800">🖼 사진 (④)</text>
+                    <text x="330" y="195" text-anchor="middle" fill="#67e8f9" font-size="12.5" font-weight="700" class="mono">50 + 10 = 60MB</text>
+
+                    <!-- 에버랜드 -->
+                    <rect x="188" y="270" width="132" height="50" rx="9" fill="#0f172a" stroke="#64748b" stroke-width="1.8"/>
+                    <text x="254" y="291" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="700">에버랜드 (②)</text>
+                    <text x="254" y="310" text-anchor="middle" fill="#34d399" font-size="12.5" font-weight="700" class="mono">50MB</text>
+
+                    <!-- 학교 -->
+                    <rect x="338" y="270" width="112" height="50" rx="9" fill="#0f172a" stroke="#64748b" stroke-width="1.8"/>
+                    <text x="394" y="291" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="700">학교 (③)</text>
+                    <text x="394" y="310" text-anchor="middle" fill="#34d399" font-size="12.5" font-weight="700" class="mono">10MB</text>
+                  </g>
+
+                  <rect x="22" y="338" width="416" height="36" rx="9" fill="rgba(168,85,247,0.14)" stroke="rgba(168,85,247,0.4)"/>
+                  <text x="230" y="361" text-anchor="middle" fill="#e9d5ff" font-size="12.5" font-weight="700">자식 용량을 먼저 합산 → 부모에 전달 (음악→에버랜드→학교→사진→나의문서)</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>5 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 6: 층별 순회 ================= -->
+      <section class="slide" data-title="층별 순회 (Level-order) — Queue 활용">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">BFS · Queue</span> Level-order Traversal</div>
+            <h2 class="slide-title">층별 순회 (Level-order) — Queue 활용</h2>
+          </div>
+          <div class="slide-ref">통합본 p.14 ~ 16</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Principle + Python Code Comparison -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot cyan"></span>동작 원리 (FIFO · 너비 우선 탐색)</div>
+                <ul class="bullet-list">
+                  <li>스택(LIFO)이 아닌 <strong>큐(Queue, FIFO)</strong>를 사용하여 위층부터 차례로 방문.</li>
+                  <li><strong>알고리즘:</strong> 루트 <code class="inline">enqueue</code> → 큐가 빌 때까지 <code class="inline">dequeue → 방문 → left enqueue → right enqueue</code> 반복.</li>
+                  <li>공간 복잡도: 트리의 최대 너비 <code class="inline">O(w)</code> (완전 이진 트리에서 최악 <code class="inline">O(n/2) = O(n)</code>).</li>
+                </ul>
+              </div>
+
+              <div class="code-box">
+                <div class="code-head">
+                  <span>Python 구현 비교: list.pop(0) vs collections.deque</span>
+                  <span class="code-lang">Python</span>
+                </div>
+                <pre class="code"><span class="cm"># ❌ 비권장: list.pop(0)은 매번 O(n) → 전체 O(n²)</span>
+q = [root]
+<span class="kw">while</span> q:
+    n = q.<span class="fn">pop</span>(<span class="num">0</span>)   <span class="cm"># 앞 원소 제거 후 뒤 원소 전체 시프트!</span>
+
+<span class="cm"># ✅ 권장: collections.deque.popleft()는 O(1) → 전체 O(n)</span>
+<span class="kw">from</span> collections <span class="kw">import</span> deque
+<span class="kw">def</span> <span class="fn">levelorder</span>(root):
+    <span class="kw">if not</span> root: <span class="kw">return</span>
+    q = <span class="fn">deque</span>([root])
+    <span class="kw">while</span> q:
+<span class="hl-line">        n = q.<span class="fn">popleft</span>()                 <span class="cm"># O(1) dequeue</span></span>
+        <span class="fn">print</span>(n.item, end=<span class="str">' '</span>)
+        <span class="kw">if</span> n.left:  q.<span class="fn">append</span>(n.left)    <span class="cm"># 왼쪽 먼저 enqueue</span>
+        <span class="kw">if</span> n.right: q.<span class="fn">append</span>(n.right)   <span class="cm"># 오른쪽 나중 enqueue</span></pre>
+              </div>
+            </div>
+
+            <!-- Right: Tree + Queue State Transition SVG -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>큐(Queue) 상태 변화 추적</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 560 400" width="100%" height="100%">
+                  <!-- Mini Tree on Top -->
+                  <g transform="translate(115, 6)">
+                    <g stroke="#475569" stroke-width="2.2">
+                      <line x1="165" y1="28" x2="85" y2="76"/>
+                      <line x1="165" y1="28" x2="245" y2="76"/>
+                      <line x1="85" y1="76" x2="45" y2="128"/>
+                      <line x1="85" y1="76" x2="125" y2="128"/>
+                      <line x1="245" y1="76" x2="205" y2="128"/>
+                      <line x1="245" y1="76" x2="285" y2="128"/>
+                    </g>
+                    <circle cx="165" cy="28" r="17" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+                    <text x="165" y="34" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" class="mono">+</text>
+                    <circle cx="85" cy="76" r="16" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+                    <text x="85" y="82" text-anchor="middle" fill="#67e8f9" font-size="16" font-weight="800" class="mono">*</text>
+                    <circle cx="245" cy="76" r="16" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+                    <text x="245" y="82" text-anchor="middle" fill="#67e8f9" font-size="15" font-weight="800" class="mono">/</text>
+                    <circle cx="45" cy="128" r="15" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="45" y="133" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" class="mono">a</text>
+                    <circle cx="125" cy="128" r="15" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="125" y="133" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" class="mono">b</text>
+                    <circle cx="205" cy="128" r="15" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="205" y="133" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" class="mono">c</text>
+                    <circle cx="285" cy="128" r="15" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="285" y="133" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" class="mono">d</text>
+                  </g>
+
+                  <!-- Queue Steps Table -->
+                  <g transform="translate(18, 162)" font-size="12.5">
+                    <rect x="0" y="0" width="524" height="28" rx="6" fill="#172540"/>
+                    <text x="16" y="18" fill="#22d3ee" font-weight="800">단계</text>
+                    <text x="88" y="18" fill="#22d3ee" font-weight="800">동작 (Dequeue / Enqueue)</text>
+                    <text x="325" y="18" fill="#22d3ee" font-weight="800">Queue 상태 (Front → Rear)</text>
+
+                    <!-- Row 1 -->
+                    <rect x="0" y="34" width="524" height="32" rx="6" fill="#131c31" stroke="rgba(148,163,184,0.14)"/>
+                    <text x="16" y="54" fill="#94a3b8" class="mono">Step 0</text>
+                    <text x="88" y="54" fill="#cbd5e1">초기화: enqueue(+)</text>
+                    <text x="325" y="54" fill="#93c5fd" font-weight="700" class="mono">[ + ]</text>
+
+                    <!-- Row 2 -->
+                    <rect x="0" y="72" width="524" height="32" rx="6" fill="#131c31" stroke="rgba(148,163,184,0.14)"/>
+                    <text x="16" y="92" fill="#94a3b8" class="mono">Step 1</text>
+                    <text x="88" y="92" fill="#cbd5e1">pop(+) → 방문 · enq(*, /)</text>
+                    <text x="325" y="92" fill="#93c5fd" font-weight="700" class="mono">[ *, / ]</text>
+
+                    <!-- Row 3 -->
+                    <rect x="0" y="110" width="524" height="32" rx="6" fill="#131c31" stroke="rgba(148,163,184,0.14)"/>
+                    <text x="16" y="130" fill="#94a3b8" class="mono">Step 2</text>
+                    <text x="88" y="130" fill="#cbd5e1">pop(*) → 방문 · enq(a, b)</text>
+                    <text x="325" y="130" fill="#93c5fd" font-weight="700" class="mono">[ /, a, b ]</text>
+
+                    <!-- Row 4 -->
+                    <rect x="0" y="148" width="524" height="32" rx="6" fill="#131c31" stroke="rgba(148,163,184,0.14)"/>
+                    <text x="16" y="168" fill="#94a3b8" class="mono">Step 3</text>
+                    <text x="88" y="168" fill="#cbd5e1">pop(/) → 방문 · enq(c, d)</text>
+                    <text x="325" y="168" fill="#67e8f9" font-weight="700" class="mono">[ a, b, c, d ]</text>
+
+                    <!-- Row 5 -->
+                    <rect x="0" y="186" width="524" height="34" rx="6" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.35)"/>
+                    <text x="16" y="207" fill="#34d399" font-weight="800" class="mono">Step 4~7</text>
+                    <text x="88" y="207" fill="#e2e8f0">a, b, c, d 차례로 pop &amp; 방문</text>
+                    <text x="325" y="207" fill="#34d399" font-weight="800" class="mono">결과: + * / a b c d</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>6 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 7: [인터랙티브] 이진 트리 순회 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] 이진 트리 순회 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB</span> Traversal Simulator</div>
+            <h2 class="slide-title">[인터랙티브] 이진 트리 순회 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">강의자료 예제 트리 (A~I)</div>
+        </div>
+        <div class="slide-body" style="gap:12px;">
+          <!-- Toolbar -->
+          <div class="sim-toolbar">
+            <div class="btn-group" id="travModeBtns">
+              <button class="sim-btn active" data-mode="preorder">전위 (Preorder)</button>
+              <button class="sim-btn" data-mode="inorder">중위 (Inorder)</button>
+              <button class="sim-btn" data-mode="postorder">후위 (Postorder)</button>
+              <button class="sim-btn" data-mode="levelorder">층별 (Level-order)</button>
+            </div>
+            <div class="btn-group">
+              <button class="sim-btn" id="travPrevBtn">◀ 이전 단계</button>
+              <button class="sim-btn" id="travNextBtn">다음 단계 ▶</button>
+              <button class="sim-btn play" id="travPlayBtn">▶ 자동 재생</button>
+              <button class="sim-btn" id="travResetBtn">↺ 초기화</button>
+            </div>
+          </div>
+
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: Interactive Tree SVG -->
+            <div class="svg-stage" style="padding:10px;">
+              <svg id="travSvg" viewBox="0 0 680 390" width="100%" height="100%"></svg>
+              <!-- Legend -->
+              <div style="position:absolute; top:10px; right:12px; display:flex; gap:10px; font-size:11px; color:var(--text-muted); background:rgba(15,23,42,0.85); padding:5px 10px; border-radius:8px; border:1px solid var(--border);">
+                <span style="display:flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;border-radius:50%;background:#06b6d4;"></span>현재 방문</span>
+                <span style="display:flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;border-radius:50%;background:#3b82f6;"></span>대기(스택/큐)</span>
+                <span style="display:flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;"></span>방문 완료</span>
+              </div>
+            </div>
+
+            <!-- Right: Step Info + Stack/Queue + Result -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title" style="justify-content:space-between;">
+                  <span style="display:flex;align-items:center;gap:8px;"><span class="dot cyan"></span>현재 단계 설명</span>
+                  <span id="travStepBadge" style="font-family:var(--font-mono); font-size:12px; color:var(--cyan-light);">Step 0 / 0</span>
+                </div>
+                <div class="step-log" id="travStepLog">모드를 선택하고 [다음 단계] 또는 [자동 재생]을 눌러보세요.</div>
+              </div>
+
+              <div class="card">
+                <div class="card-title" style="justify-content:space-between;">
+                  <span style="display:flex;align-items:center;gap:8px;"><span class="dot"></span><span id="travDsTitle">Stack 상태</span></span>
+                  <span id="travDsHint" style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">Bottom → Top</span>
+                </div>
+                <div class="ds-strip" id="travDsStrip"></div>
+              </div>
+
+              <div class="card flex-1">
+                <div class="card-title" style="justify-content:space-between;">
+                  <span style="display:flex;align-items:center;gap:8px;"><span class="dot emerald"></span>방문 결과 배열 (Visited)</span>
+                  <span id="travVisitedCount" style="font-size:11.5px; color:var(--emerald); font-family:var(--font-mono);">0 / 9</span>
+                </div>
+                <div class="ds-strip" id="travResultStrip"></div>
+                <div style="margin-top:auto; font-size:11.8px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:8px;">
+                  배열 표현: <code class="inline" style="font-size:11px;">['A','B','C','D','E',None,'F','G','H',..., 'I', None]</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>7 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 8: 노드 개수 & 트리 높이 ================= -->
+      <section class="slide" data-title="이진 트리 기본 연산: 노드 개수 &amp; 트리 높이">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">RECURSION</span> Tree Basic Operations</div>
+            <h2 class="slide-title">이진 트리 기본 연산: 노드 개수 &amp; 트리 높이</h2>
+          </div>
+          <div class="slide-ref">통합본 p.17 ~ 20</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Node Count -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>1. 노드 개수 (<code class="inline">get_node_count</code>)</div>
+              <div class="callout" style="padding:8px 12px; font-size:12.8px;">
+                <strong>점화식:</strong> <code class="inline">count(n) = 1 + count(n.left) + count(n.right)</code> (None이면 <code class="inline">0</code>)
+              </div>
+              <div class="code-box">
+                <pre class="code" style="font-size:12px;"><span class="kw">def</span> <span class="fn">get_node_count</span>(self, n):
+    <span class="kw">if</span> n <span class="kw">is None</span>:
+        <span class="kw">return</span> <span class="num">0</span>
+    <span class="kw">return</span> <span class="num">1</span> + self.<span class="fn">get_node_count</span>(n.left) \
+             + self.<span class="fn">get_node_count</span>(n.right)</pre>
+              </div>
+              <div class="svg-stage flex-1" style="padding:6px;">
+                <svg viewBox="0 0 500 245" width="100%" height="100%">
+                  <!-- Edges -->
+                  <g stroke="#475569" stroke-width="2.5">
+                    <line x1="250" y1="45" x2="145" y2="118"/>
+                    <line x1="250" y1="45" x2="355" y2="118"/>
+                    <line x1="145" y1="118" x2="85" y2="195"/>
+                    <line x1="145" y1="118" x2="205" y2="195"/>
+                    <line x1="355" y1="118" x2="415" y2="195"/>
+                  </g>
+                  <!-- Nodes -->
+                  <circle cx="250" cy="45" r="21" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+                  <text x="250" y="51" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">A</text>
+                  <rect x="278" y="28" width="128" height="26" rx="7" fill="rgba(59,130,246,0.2)" stroke="#3b82f6"/>
+                  <text x="342" y="45" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="800" class="mono">1 + 3 + 2 = 6</text>
+
+                  <circle cx="145" cy="118" r="20" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                  <text x="145" y="124" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">B</text>
+                  <rect x="22" y="102" width="96" height="25" rx="7" fill="rgba(59,130,246,0.16)" stroke="#3b82f6"/>
+                  <text x="70" y="119" text-anchor="middle" fill="#93c5fd" font-size="11.5" font-weight="800" class="mono">1+1+1 = 3</text>
+
+                  <circle cx="355" cy="118" r="20" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                  <text x="355" y="124" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">C</text>
+                  <rect x="383" y="102" width="96" height="25" rx="7" fill="rgba(59,130,246,0.16)" stroke="#3b82f6"/>
+                  <text x="431" y="119" text-anchor="middle" fill="#93c5fd" font-size="11.5" font-weight="800" class="mono">1+0+1 = 2</text>
+
+                  <!-- Leaves -->
+                  <circle cx="85" cy="195" r="18" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+                  <text x="85" y="200" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">D</text>
+                  <text x="85" y="230" text-anchor="middle" fill="#34d399" font-size="12" font-weight="800" class="mono">return 1</text>
+
+                  <circle cx="205" cy="195" r="18" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+                  <text x="205" y="200" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">E</text>
+                  <text x="205" y="230" text-anchor="middle" fill="#34d399" font-size="12" font-weight="800" class="mono">return 1</text>
+
+                  <circle cx="415" cy="195" r="18" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+                  <text x="415" y="200" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">F</text>
+                  <text x="415" y="230" text-anchor="middle" fill="#34d399" font-size="12" font-weight="800" class="mono">return 1</text>
+                </svg>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">후위 순회(L→R→V)와 동일한 <strong>바텀업 합산</strong> 구조 (시간 복잡도 <code class="inline">O(n)</code>)</div>
+            </div>
+
+            <!-- Right: Tree Height -->
+            <div class="card">
+              <div class="card-title"><span class="dot cyan"></span>2. 트리 높이 (<code class="inline">get_height</code>)</div>
+              <div class="callout cyan" style="padding:8px 12px; font-size:12.8px;">
+                <strong>점화식:</strong> <code class="inline">height(n) = 1 + max(height(L), height(R))</code> (None이면 <code class="inline">0</code>)
+              </div>
+              <div class="code-box">
+                <pre class="code" style="font-size:12px;"><span class="kw">def</span> <span class="fn">get_height</span>(self, n):
+    <span class="kw">if</span> n <span class="kw">is None</span>:
+        <span class="kw">return</span> <span class="num">0</span>
+    h_left  = self.<span class="fn">get_height</span>(n.left)
+    h_right = self.<span class="fn">get_height</span>(n.right)
+    <span class="kw">return</span> <span class="num">1</span> + <span class="fn">max</span>(h_left, h_right)</pre>
+              </div>
+              <div class="svg-stage flex-1" style="padding:6px;">
+                <svg viewBox="0 0 500 245" width="100%" height="100%">
+                  <!-- Height Guide Lines -->
+                  <line x1="20" y1="45" x2="480" y2="45" stroke="rgba(6,182,212,0.18)" stroke-dasharray="4 4"/>
+                  <line x1="20" y1="115" x2="480" y2="115" stroke="rgba(6,182,212,0.18)" stroke-dasharray="4 4"/>
+                  <line x1="20" y1="185" x2="480" y2="185" stroke="rgba(6,182,212,0.18)" stroke-dasharray="4 4"/>
+                  <text x="26" y="40" fill="#64748b" font-size="11" class="mono">H=3</text>
+                  <text x="26" y="110" fill="#64748b" font-size="11" class="mono">H=2</text>
+                  <text x="26" y="180" fill="#64748b" font-size="11" class="mono">H=1</text>
+
+                  <!-- Edges -->
+                  <g stroke="#475569" stroke-width="2.5">
+                    <line x1="250" y1="45" x2="155" y2="115"/>
+                    <line x1="250" y1="45" x2="345" y2="115"/>
+                    <line x1="155" y1="115" x2="105" y2="185"/>
+                  </g>
+                  <!-- Highlight Longest Path -->
+                  <line x1="250" y1="45" x2="155" y2="115" stroke="#22d3ee" stroke-width="3.5"/>
+                  <line x1="155" y1="115" x2="105" y2="185" stroke="#22d3ee" stroke-width="3.5"/>
+
+                  <!-- Nodes -->
+                  <circle cx="250" cy="45" r="21" fill="#0891b2" stroke="#67e8f9" stroke-width="2"/>
+                  <text x="250" y="51" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">A</text>
+                  <rect x="278" y="28" width="174" height="26" rx="7" fill="rgba(6,182,212,0.18)" stroke="#06b6d4"/>
+                  <text x="365" y="45" text-anchor="middle" fill="#67e8f9" font-size="11.5" font-weight="800" class="mono">1 + max(2, 1) = 3</text>
+
+                  <circle cx="155" cy="115" r="20" fill="#1e293b" stroke="#22d3ee" stroke-width="2.5"/>
+                  <text x="155" y="121" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">B</text>
+                  <text x="215" y="120" fill="#67e8f9" font-size="11.5" font-weight="800" class="mono">1+max(1,0)=2</text>
+
+                  <circle cx="345" cy="115" r="20" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                  <text x="345" y="121" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="700">C</text>
+                  <text x="398" y="120" fill="#94a3b8" font-size="11.5" font-weight="700" class="mono">H = 1</text>
+
+                  <circle cx="105" cy="185" r="18" fill="#0f172a" stroke="#22d3ee" stroke-width="2.5"/>
+                  <text x="105" y="190" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">D</text>
+                  <text x="105" y="222" text-anchor="middle" fill="#22d3ee" font-size="12" font-weight="800" class="mono">H_left = 1</text>
+                </svg>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">루트→가장 깊은 리프까지 노드 수 기준 (공백 트리 높이 = <code class="inline">0</code>)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>8 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 9: 수식트리 개념 & 구성 ================= -->
+      <section class="slide" data-title="수식트리 (Expression Tree) 개념 &amp; 구성">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">APPLICATION</span> Expression Tree</div>
+            <h2 class="slide-title">수식트리 (Expression Tree) 개념 &amp; 구성</h2>
+          </div>
+          <div class="slide-ref">통합본 p.21 ~ 28</div>
+        </div>
+        <div class="slide-body">
+          <!-- Pipeline SVG Banner -->
+          <div class="svg-stage" style="height:82px; flex-shrink:0; padding:6px 14px;">
+            <svg viewBox="0 0 1160 70" width="100%" height="100%">
+              <defs>
+                <marker id="arrPipe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                </marker>
+              </defs>
+              <rect x="10" y="12" width="210" height="46" rx="10" fill="#1e293b" stroke="#64748b"/>
+              <text x="115" y="33" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="800">중위 표기식 (Infix)</text>
+              <text x="115" y="50" text-anchor="middle" fill="#94a3b8" font-size="12" class="mono">3 * 2 + 5 / 6</text>
+
+              <line x1="226" y1="35" x2="365" y2="35" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#arrPipe)"/>
+              <text x="295" y="25" text-anchor="middle" fill="#67e8f9" font-size="11.5" font-weight="700">Shunting-yard (Stack)</text>
+
+              <rect x="372" y="12" width="230" height="46" rx="10" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+              <text x="487" y="33" text-anchor="middle" fill="#93c5fd" font-size="13.5" font-weight="800">후위 표기식 (Postfix)</text>
+              <text x="487" y="50" text-anchor="middle" fill="#cbd5e1" font-size="12" class="mono">3 2 * 5 6 / +</text>
+
+              <line x1="608" y1="35" x2="755" y2="35" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#arrPipe)"/>
+              <text x="681" y="25" text-anchor="middle" fill="#67e8f9" font-size="11.5" font-weight="700">Stack으로 트리 구성</text>
+
+              <rect x="762" y="12" width="180" height="46" rx="10" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="2"/>
+              <text x="852" y="33" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">수식트리 완성</text>
+              <text x="852" y="50" text-anchor="middle" fill="#93c5fd" font-size="11.5">내부=연산자 · 리프=피연산자</text>
+
+              <line x1="948" y1="35" x2="1008" y2="35" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrPipe)"/>
+              <rect x="1014" y="12" width="136" height="46" rx="10" fill="rgba(16,185,129,0.16)" stroke="#10b981"/>
+              <text x="1082" y="33" text-anchor="middle" fill="#34d399" font-size="13" font-weight="800">후위 순회 평가</text>
+              <text x="1082" y="50" text-anchor="middle" fill="#6ee7b7" font-size="12" class="mono">= 6.833</text>
+            </svg>
+          </div>
+
+          <div class="grid-2 flex-1">
+            <!-- Left: Structure & Traversal Relation -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>수식트리 구조 &amp; 순회별 표기법</div>
+                <ul class="bullet-list">
+                  <li><strong>내부 노드(Internal):</strong> 연산자 (<code class="inline">+ - * /</code>)</li>
+                  <li><strong>단말 노드(Leaf):</strong> 피연산자 (숫자 또는 변수)</li>
+                </ul>
+                <table class="styled-table">
+                  <thead>
+                    <tr><th>순회 방식</th><th>표기법</th><th>예제 출력</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong style="color:#60a5fa;">전위 (VLR)</strong></td><td>전위 표기식</td><td class="mono" style="font-family:var(--font-mono); color:#e2e8f0;">+ * 3 2 / 5 6</td></tr>
+                    <tr><td><strong style="color:#34d399;">중위 (LVR)</strong></td><td>중위 표기식</td><td class="mono" style="font-family:var(--font-mono); color:#e2e8f0;">3 * 2 + 5 / 6</td></tr>
+                    <tr><td><strong style="color:#c084fc;">후위 (LRV)</strong></td><td>후위 표기식</td><td class="mono" style="font-family:var(--font-mono); color:#e2e8f0;">3 2 * 5 6 / +</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="callout danger flex-1">
+                <strong>🚨 시험 단골 함정 (Pop 순서 주의!):</strong><br/>
+                <code class="inline">-</code>, <code class="inline">/</code> 연산자는 <strong>교환법칙이 성립하지 않으므로</strong> 스택에서 꺼내는 순서가 치명적입니다!<br/>
+                • <strong>첫 번째 pop (<code class="inline">t1</code>) → 오른쪽 자식 (<code class="inline">right</code>)</strong><br/>
+                • <strong>두 번째 pop (<code class="inline">t2</code>) → 왼쪽 자식 (<code class="inline">left</code>)</strong><br/>
+                예: <code class="inline">8 2 /</code> → 스택 <code class="inline">[8, 2]</code> → <code class="inline">t1=2(right)</code>, <code class="inline">t2=8(left)</code> → <code class="inline">8 / 2 = 4</code>
+              </div>
+            </div>
+
+            <!-- Right: Postfix -> Expression Tree Code -->
+            <div class="col-stack">
+              <div class="card flex-1">
+                <div class="card-title"><span class="dot cyan"></span>후위 표기식 → 수식트리 구성 알고리즘</div>
+                <ul class="bullet-list">
+                  <li>토큰을 왼쪽에서 오른쪽으로 하나씩 스캔:</li>
+                  <li><strong>피연산자(숫자/변수):</strong> 단말 노드를 생성하여 <code class="inline">stack.push</code>.</li>
+                  <li><strong>연산자(<code class="inline">+ - * /</code>):</strong> 스택에서 2개 pop → <code class="inline">Node(op, left=t2, right=t1)</code> 생성 후 push.</li>
+                  <li>모든 토큰 처리 후 스택에 남은 <strong>유일한 노드</strong>가 수식트리의 루트!</li>
+                </ul>
+                <div class="code-box flex-1">
+                  <div class="code-head">
+                    <span>make_expression_tree(postfix_tokens)</span>
+                    <span class="code-lang">Python</span>
+                  </div>
+                  <pre class="code"><span class="kw">def</span> <span class="fn">make_expression_tree</span>(tokens):
+    stack = []
+    <span class="kw">for</span> tok <span class="kw">in</span> tokens:
+        <span class="kw">if</span> tok <span class="kw">in</span> (<span class="str">'+'</span>, <span class="str">'-'</span>, <span class="str">'*'</span>, <span class="str">'/'</span>):
+<span class="hl-line">            t1 = stack.<span class="fn">pop</span>()   <span class="cm"># 먼저 pop → RIGHT 자식!</span></span>
+<span class="hl-line">            t2 = stack.<span class="fn">pop</span>()   <span class="cm"># 나중 pop → LEFT 자식!</span></span>
+            node = <span class="fn">Node</span>(tok, left=t2, right=t1)
+            stack.<span class="fn">append</span>(node)
+        <span class="kw">else</span>:
+            stack.<span class="fn">append</span>(<span class="fn">Node</span>(tok))
+    <span class="kw">return</span> stack.<span class="fn">pop</span>()</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>9 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 10: [인터랙티브] 수식트리 구성 & 후위 계산 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] 수식트리 구성 &amp; 후위 계산 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB</span> Expression Tree Builder &amp; Evaluator</div>
+            <h2 class="slide-title">[인터랙티브] 수식트리 구성 &amp; 후위 계산 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">통합본 p.25 ~ 32</div>
+        </div>
+        <div class="slide-body" style="gap:11px;">
+          <!-- Toolbar -->
+          <div class="sim-toolbar">
+            <div class="btn-group" id="exprTabBtns">
+              <button class="sim-btn active" data-tab="build">① 트리 구성 (스택 추적)</button>
+              <button class="sim-btn" data-tab="eval">② 후위 순회 계산 (Evaluate)</button>
+            </div>
+            <div class="btn-group" id="exprPresetBtns">
+              <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">예제:</span>
+              <button class="sim-btn cyan-active" data-preset="0">3 2 * 5 6 / +</button>
+              <button class="sim-btn" data-preset="1">8 2 / 3 -</button>
+              <button class="sim-btn" data-preset="2">4 5 + 2 *</button>
+            </div>
+            <div class="btn-group">
+              <button class="sim-btn" id="exprPrevBtn">◀ 이전</button>
+              <button class="sim-btn" id="exprNextBtn">다음 ▶</button>
+              <button class="sim-btn play" id="exprPlayBtn">▶ 재생</button>
+              <button class="sim-btn" id="exprResetBtn">↺ 초기화</button>
+            </div>
+          </div>
+
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: Dynamic SVG Stage -->
+            <div class="col-stack">
+              <div class="card" style="padding:9px 14px; flex-direction:row; align-items:center; justify-content:space-between;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-size:12px; font-weight:800; color:var(--cyan-light);">후위식 토큰:</span>
+                  <div class="ds-strip" id="exprTokenStrip" style="min-height:auto;"></div>
+                </div>
+                <span id="exprStepBadge" style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">Step 0 / 0</span>
+              </div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg id="exprSvg" viewBox="0 0 680 355" width="100%" height="100%"></svg>
+              </div>
+            </div>
+
+            <!-- Right: Explanation + Code / Stack Info -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot cyan"></span>단계별 동작 해설</div>
+                <div class="step-log" id="exprStepLog">단계를 진행하여 수식트리 구성 및 후위 평가 과정을 확인하세요.</div>
+              </div>
+
+              <div class="code-box flex-1" id="exprCodePanel">
+                <!-- Filled dynamically based on active tab -->
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리</span>
+          <span>10 / 11</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 11: 핵심 요약 & 기말 출제 포인트 ================= -->
+      <section class="slide" data-title="Part 1 핵심 요약 &amp; 기말 출제 포인트">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">SUMMARY</span> Final Exam Checklist</div>
+            <h2 class="slide-title">Part 1 핵심 요약 &amp; 기말 출제 포인트</h2>
+          </div>
+          <div class="slide-ref">통합본 p.1 ~ 32 총정리</div>
+        </div>
+        <div class="slide-body">
+          <!-- Comparison Table -->
+          <div class="card" style="padding:12px 16px;">
+            <div class="card-title"><span class="dot"></span>4가지 이진 트리 순회 한눈에 비교</div>
+            <table class="styled-table">
+              <thead>
+                <tr>
+                  <th style="width:18%;">순회 방식</th>
+                  <th style="width:15%;">방문 순서</th>
+                  <th style="width:16%;">자료구조</th>
+                  <th style="width:12%;">시간 복잡도</th>
+                  <th style="width:15%;">공간 복잡도</th>
+                  <th style="width:24%;">대표 응용</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong style="color:#60a5fa;">전위 (Preorder)</strong></td>
+                  <td style="font-family:var(--font-mono);">V → L → R</td>
+                  <td>재귀 / Stack</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(n)</td>
+                  <td style="font-family:var(--font-mono);">O(h)</td>
+                  <td>문서 목차 출력, 트리 복사, 전위식</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:#34d399;">중위 (Inorder)</strong></td>
+                  <td style="font-family:var(--font-mono);">L → V → R</td>
+                  <td>재귀 / Stack</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(n)</td>
+                  <td style="font-family:var(--font-mono);">O(h)</td>
+                  <td>중위 표기식, <strong>BST 오름차순 정렬</strong></td>
+                </tr>
+                <tr>
+                  <td><strong style="color:#c084fc;">후위 (Postorder)</strong></td>
+                  <td style="font-family:var(--font-mono);">L → R → V</td>
+                  <td>재귀 / 1·2-Stack</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(n)</td>
+                  <td style="font-family:var(--font-mono);">O(h)</td>
+                  <td>디렉토리 용량 계산, 수식트리 평가</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:#22d3ee;">층별 (Level-order)</strong></td>
+                  <td style="font-family:var(--font-mono);">위층 → 아래층</td>
+                  <td>Queue (deque)</td>
+                  <td style="font-family:var(--font-mono); color:#34d399;">O(n)</td>
+                  <td style="font-family:var(--font-mono);">O(w) ≤ O(n)</td>
+                  <td>최단 깊이 탐색(BFS), 레벨별 출력</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4 Final Exam Checklists -->
+          <div class="checklist-grid flex-1">
+            <div class="check-card">
+              <div class="check-num">1</div>
+              <div>
+                <div class="check-title">스택 전위 순회에서 <code class="inline">right</code>를 먼저 push하는 이유</div>
+                <div class="check-desc">스택은 <strong>LIFO(후입선출)</strong>이므로, 왼쪽 자식을 먼저 pop해서 방문하려면 오른쪽 자식을 먼저 push하고 왼쪽 자식을 나중에 push해야 합니다. (두 자식 모두 독립 <code class="inline">if</code>로 체크!)</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">2</div>
+              <div>
+                <div class="check-title">1-스택 후위 순회에서 <code class="inline">lastVisited</code>의 역할</div>
+                <div class="check-desc">스택 top(<code class="inline">peek</code>)의 오른쪽 자식이 존재할 때, 오른쪽 서브트리를 이미 방문하고 돌아온 것인지(<code class="inline">lastVisited == peek.right</code>) 판별해 무한 루프를 방지하고 부모를 방문합니다.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">3</div>
+              <div>
+                <div class="check-title">수식트리 생성 시 Pop 순서 함정</div>
+                <div class="check-desc">연산자를 만나면 <strong>첫 번째 pop = <code class="inline">right</code> 자식</strong>, <strong>두 번째 pop = <code class="inline">left</code> 자식</strong>! <code class="inline">-</code>와 <code class="inline">/</code>는 교환법칙이 성립하지 않으므로 순서가 바뀌면 오답이 됩니다.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">4</div>
+              <div>
+                <div class="check-title"><code class="inline">get_node_count</code> &amp; <code class="inline">get_height</code> 재귀식</div>
+                <div class="check-desc">기저 조건: <code class="inline">n is None → return 0</code>.<br/>
+                노드 개수: <code class="inline">1 + count(L) + count(R)</code> / 트리 높이: <code class="inline">1 + max(height(L), height(R))</code>.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 1. 이진 트리 순회 &amp; 수식트리 — 기말고사 화이팅!</span>
+          <span>11 / 11</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-controls" aria-label="슬라이드 이동 컨트롤">
+    <button class="ctrl-btn" id="prevBtn">← 이전</button>
+    <span class="slide-counter" id="slideCounter">01 / 11</span>
+    <button class="ctrl-btn" id="nextBtn">다음 →</button>
+    <span class="key-hint">← → 이동 · M 목차 · F 전체화면</span>
+  </nav>
+
+  <script>
+    /* ============================================================
+       1. PRESENTATION ENGINE (16:9 Scaling, Navigation, TOC, Keys)
+       ============================================================ */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    const stageFrame = document.getElementById('stageFrame');
+    const progressFill = document.getElementById('progressFill');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const tocDrawer = document.getElementById('tocDrawer');
+    const tocBackdrop = document.getElementById('tocBackdrop');
+    const tocList = document.getElementById('tocList');
+    const tocToggleBtn = document.getElementById('tocToggleBtn');
+    const tocCloseBtn = document.getElementById('tocCloseBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    function scaleStage() {
+      const padX = document.body.classList.contains('is-fullscreen') ? 16 : 40;
+      const padY = document.body.classList.contains('is-fullscreen') ? 16 : 104;
+      const availW = Math.max(320, window.innerWidth - padX);
+      const availH = Math.max(240, window.innerHeight - padY);
+      const scale = Math.min(availW / 1280, availH / 720, 1.35);
+      stageFrame.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', scaleStage);
+    scaleStage();
+
+    // Build TOC
+    slides.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'toc-item';
+      const title = s.dataset.title || `Slide ${idx + 1}`;
+      btn.innerHTML = `<span class="toc-num">${String(idx + 1).padStart(2, '0')}</span><span>${title}</span>`;
+      btn.addEventListener('click', () => {
+        goToSlide(idx);
+        closeToc();
+      });
+      tocList.appendChild(btn);
+    });
+
+    function goToSlide(idx) {
+      const next = Math.max(0, Math.min(totalSlides - 1, idx));
+      slides[currentSlide].classList.remove('active');
+      currentSlide = next;
+      slides[currentSlide].classList.add('active');
+
+      const pct = ((currentSlide + 1) / totalSlides) * 100;
+      progressFill.style.width = `${pct}%`;
+      slideCounter.textContent = `${String(currentSlide + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === totalSlides - 1;
+
+      Array.from(tocList.children).forEach((el, i) => {
+        el.classList.toggle('active', i === currentSlide);
+      });
+
+      // Stop auto-play timers when leaving interactive slides
+      if (currentSlide !== 6) stopTravPlay();
+      if (currentSlide !== 9) stopExprPlay();
+    }
+
+    function openToc() {
+      tocDrawer.classList.add('open');
+      tocBackdrop.classList.add('open');
+      tocToggleBtn.classList.add('active');
+    }
+    function closeToc() {
+      tocDrawer.classList.remove('open');
+      tocBackdrop.classList.remove('open');
+      tocToggleBtn.classList.remove('active');
+    }
+    tocToggleBtn.addEventListener('click', () => {
+      tocDrawer.classList.contains('open') ? closeToc() : openToc();
+    });
+    tocCloseBtn.addEventListener('click', closeToc);
+    tocBackdrop.addEventListener('click', closeToc);
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+      scaleStage();
+    });
+
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        goToSlide(currentSlide + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        goToSlide(currentSlide - 1);
+      } else if (e.key === 'Home') {
+        goToSlide(0);
+      } else if (e.key === 'End') {
+        goToSlide(totalSlides - 1);
+      } else if (e.key === 'm' || e.key === 'M') {
+        tocDrawer.classList.contains('open') ? closeToc() : openToc();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+      } else if (e.key === 'Escape') {
+        closeToc();
+      }
+    });
+
+    goToSlide(0);
+
+    /* ============================================================
+       2. SLIDE 7: BINARY TREE TRAVERSAL SIMULATOR (A ~ I)
+       ============================================================ */
+    // Tree: ['A','B','C','D','E',None,'F','G','H',None,None,None,None,'I',None]
+    // A(L:B, R:C), B(L:D, R:E), C(R:F), D(L:G, R:H), F(L:I)
+    const travNodes = {
+      A: { id: 'A', left: 'B', right: 'C', x: 340, y: 55 },
+      B: { id: 'B', left: 'D', right: 'E', x: 195, y: 145 },
+      C: { id: 'C', left: null, right: 'F', x: 485, y: 145 },
+      D: { id: 'D', left: 'G', right: 'H', x: 120, y: 240 },
+      E: { id: 'E', left: null, right: null, x: 265, y: 240 },
+      F: { id: 'F', left: 'I', right: null, x: 560, y: 240 },
+      G: { id: 'G', left: null, right: null, x: 75, y: 335 },
+      H: { id: 'H', left: null, right: null, x: 165, y: 335 },
+      I: { id: 'I', left: null, right: null, x: 505, y: 335 }
+    };
+
+    const travEdges = [
+      ['A', 'B'], ['A', 'C'],
+      ['B', 'D'], ['B', 'E'],
+      ['C', 'F'],
+      ['D', 'G'], ['D', 'H'],
+      ['F', 'I']
+    ];
+
+    function buildTraversalSteps(mode) {
+      const steps = [];
+      const visited = [];
+
+      if (mode === 'preorder') {
+        const stack = ['A'];
+        steps.push({
+          current: null, ds: [...stack], visited: [],
+          msg: '초기화: 루트 노드 A를 Stack에 push 합니다.'
+        });
+        while (stack.length > 0) {
+          const cur = stack.pop();
+          visited.push(cur);
+          const n = travNodes[cur];
+          const pushed = [];
+          if (n.right) { stack.push(n.right); pushed.push(`${n.right}(R)`); }
+          if (n.left)  { stack.push(n.left);  pushed.push(`${n.left}(L)`); }
+          steps.push({
+            current: cur, ds: [...stack], visited: [...visited],
+            msg: pushed.length
+              ? `pop(${cur}) → ${cur} 방문! 자식 ${pushed.join(', ')} 순으로 push (오른쪽 먼저!).`
+              : `pop(${cur}) → ${cur} 방문! (자식 없음)`
+          });
+        }
+      } else if (mode === 'inorder') {
+        const stack = [];
+        let cur = 'A';
+        steps.push({
+          current: null, ds: [], visited: [],
+          msg: '초기화: cur = A 에서 시작하여 왼쪽 끝까지 내려가며 Stack에 push 합니다.'
+        });
+        while (stack.length > 0 || cur !== null) {
+          if (cur !== null) {
+            stack.push(cur);
+            const prev = cur;
+            cur = travNodes[cur].left;
+            steps.push({
+              current: null, ds: [...stack], visited: [...visited], activeEdgeNode: prev,
+              msg: `push(${prev}) 후 왼쪽 자식(${cur || 'None'})으로 이동.`
+            });
+          } else {
+            const node = stack.pop();
+            visited.push(node);
+            cur = travNodes[node].right;
+            steps.push({
+              current: node, ds: [...stack], visited: [...visited],
+              msg: `왼쪽 끝 도달 → pop(${node}) & 방문! 오른쪽 자식(${cur || 'None'})으로 이동.`
+            });
+          }
+        }
+      } else if (mode === 'postorder') {
+        // 1-Stack + lastVisited
+        const stack = [];
+        let cur = 'A';
+        let lastVisited = null;
+        steps.push({
+          current: null, ds: [], visited: [],
+          msg: '초기화 (1-Stack + lastVisited): 왼쪽 끝까지 내려가며 Stack에 push 합니다.'
+        });
+        while (stack.length > 0 || cur !== null) {
+          if (cur !== null) {
+            stack.push(cur);
+            const prev = cur;
+            cur = travNodes[cur].left;
+            steps.push({
+              current: null, ds: [...stack], visited: [...visited],
+              msg: `push(${prev}) 후 왼쪽 자식(${cur || 'None'})으로 이동.`
+            });
+          } else {
+            const peek = stack[stack.length - 1];
+            const right = travNodes[peek].right;
+            if (right && lastVisited !== right) {
+              cur = right;
+              steps.push({
+                current: null, ds: [...stack], visited: [...visited],
+                msg: `peek(${peek})의 오른쪽 자식 ${right}가 미방문 상태 → ${right}로 이동.`
+              });
+            } else {
+              stack.pop();
+              visited.push(peek);
+              lastVisited = peek;
+              steps.push({
+                current: peek, ds: [...stack], visited: [...visited],
+                msg: `peek(${peek})의 양쪽 자식 처리 완료 → pop(${peek}) & 방문! (lastVisited=${peek})`
+              });
+            }
+          }
+        }
+      } else if (mode === 'levelorder') {
+        const queue = ['A'];
+        steps.push({
+          current: null, ds: [...queue], visited: [],
+          msg: '초기화: 루트 노드 A를 Queue에 enqueue 합니다.'
+        });
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          visited.push(cur);
+          const n = travNodes[cur];
+          const enq = [];
+          if (n.left)  { queue.push(n.left);  enq.push(n.left); }
+          if (n.right) { queue.push(n.right); enq.push(n.right); }
+          steps.push({
+            current: cur, ds: [...queue], visited: [...visited],
+            msg: enq.length
+              ? `dequeue(${cur}) → ${cur} 방문! 자식 [${enq.join(', ')}] enqueue.`
+              : `dequeue(${cur}) → ${cur} 방문! (자식 없음)`
+          });
+        }
+      }
+
+      steps.push({
+        current: null, ds: [], visited: [...visited],
+        msg: `✅ 순회 완료! 최종 방문 순서: ${visited.join(' → ')}`
+      });
+      return steps;
+    }
+
+    let travMode = 'preorder';
+    let travSteps = buildTraversalSteps(travMode);
+    let travIdx = 0;
+    var travTimer = null;
+
+    const travSvg = document.getElementById('travSvg');
+    const travStepBadge = document.getElementById('travStepBadge');
+    const travStepLog = document.getElementById('travStepLog');
+    const travDsTitle = document.getElementById('travDsTitle');
+    const travDsHint = document.getElementById('travDsHint');
+    const travDsStrip = document.getElementById('travDsStrip');
+    const travResultStrip = document.getElementById('travResultStrip');
+    const travVisitedCount = document.getElementById('travVisitedCount');
+    const travPrevBtn = document.getElementById('travPrevBtn');
+    const travNextBtn = document.getElementById('travNextBtn');
+    const travPlayBtn = document.getElementById('travPlayBtn');
+    const travResetBtn = document.getElementById('travResetBtn');
+
+    function renderTrav() {
+      const st = travSteps[travIdx];
+      travStepBadge.textContent = `Step ${travIdx} / ${travSteps.length - 1}`;
+      travStepLog.textContent = st.msg;
+      travPrevBtn.disabled = travIdx === 0;
+      travNextBtn.disabled = travIdx === travSteps.length - 1;
+
+      if (travMode === 'levelorder') {
+        travDsTitle.textContent = 'Queue 상태 (FIFO)';
+        travDsHint.textContent = 'Front ← → Rear';
+      } else {
+        travDsTitle.textContent = travMode === 'postorder' ? 'Stack 상태 (1-Stack)' : 'Stack 상태 (LIFO)';
+        travDsHint.textContent = 'Bottom → Top';
+      }
+
+      // Render DS strip
+      travDsStrip.innerHTML = st.ds.length
+        ? st.ds.map((id, i) => {
+            const tag = travMode === 'levelorder'
+              ? (i === 0 ? ' (F)' : '')
+              : (i === st.ds.length - 1 ? ' (Top)' : '');
+            return `<span class="ds-chip">${id}${tag}</span>`;
+          }).join('')
+        : '<span class="ds-empty">비어 있음 (Empty)</span>';
+
+      // Render Visited strip
+      travVisitedCount.textContent = `${st.visited.length} / 9`;
+      travResultStrip.innerHTML = st.visited.length
+        ? st.visited.map((id) => `<span class="ds-chip ${id === st.current ? 'current' : 'visited'}">${id}</span>`).join('')
+        : '<span class="ds-empty">아직 방문한 노드가 없습니다.</span>';
+
+      // Render SVG
+      let html = '';
+      // Edges
+      travEdges.forEach(([u, v]) => {
+        const nu = travNodes[u], nv = travNodes[v];
+        const bothVisited = st.visited.includes(u) && st.visited.includes(v);
+        const stroke = bothVisited ? '#10b981' : '#334155';
+        html += `<line x1="${nu.x}" y1="${nu.y}" x2="${nv.x}" y2="${nv.y}" stroke="${stroke}" stroke-width="${bothVisited ? 3 : 2.5}" stroke-linecap="round"/>`;
+      });
+
+      // Nodes
+      Object.values(travNodes).forEach((n) => {
+        const isCurrent = st.current === n.id;
+        const isVisited = st.visited.includes(n.id);
+        const inDs = st.ds.includes(n.id);
+        const visitNum = st.visited.indexOf(n.id) + 1;
+
+        let fill = '#111827', stroke = '#475569', textFill = '#cbd5e1', sw = 2.5;
+        if (isCurrent) {
+          fill = '#0891b2'; stroke = '#67e8f9'; textFill = '#ffffff'; sw = 3.5;
+          html += `<circle cx="${n.x}" cy="${n.y}" r="31" fill="none" stroke="#22d3ee" stroke-width="2" opacity="0.55"/>`;
+        } else if (isVisited) {
+          fill = '#065f46'; stroke = '#34d399'; textFill = '#ecfdf5'; sw = 2.8;
+        } else if (inDs) {
+          fill = '#1e3a8a'; stroke = '#60a5fa'; textFill = '#dbeafe'; sw = 2.8;
+        }
+
+        html += `<circle cx="${n.x}" cy="${n.y}" r="23" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${inDs && !isVisited && !isCurrent ? 'stroke-dasharray="5 3"' : ''}/>`;
+        html += `<text x="${n.x}" y="${n.y + 6}" text-anchor="middle" fill="${textFill}" font-size="18" font-weight="800" class="mono">${n.id}</text>`;
+
+        if (isVisited) {
+          html += `<circle cx="${n.x + 20}" cy="${n.y - 18}" r="10.5" fill="${isCurrent ? '#22d3ee' : '#10b981'}"/>`;
+          html += `<text x="${n.x + 20}" y="${n.y - 14}" text-anchor="middle" fill="#052e16" font-size="11" font-weight="900">${visitNum}</text>`;
+        }
+      });
+
+      travSvg.innerHTML = html;
+    }
+
+    function stopTravPlay() {
+      if (travTimer) {
+        clearInterval(travTimer);
+        travTimer = null;
+        travPlayBtn.textContent = '▶ 자동 재생';
+      }
+    }
+
+    document.querySelectorAll('#travModeBtns .sim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopTravPlay();
+        document.querySelectorAll('#travModeBtns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        travMode = btn.dataset.mode;
+        travSteps = buildTraversalSteps(travMode);
+        travIdx = 0;
+        renderTrav();
+      });
+    });
+
+    travPrevBtn.addEventListener('click', () => { stopTravPlay(); if (travIdx > 0) { travIdx--; renderTrav(); } });
+    travNextBtn.addEventListener('click', () => { stopTravPlay(); if (travIdx < travSteps.length - 1) { travIdx++; renderTrav(); } });
+    travResetBtn.addEventListener('click', () => { stopTravPlay(); travIdx = 0; renderTrav(); });
+    travPlayBtn.addEventListener('click', () => {
+      if (travTimer) {
+        stopTravPlay();
+      } else {
+        if (travIdx >= travSteps.length - 1) travIdx = 0;
+        travPlayBtn.textContent = '⏸ 일시 정지';
+        travTimer = setInterval(() => {
+          if (travIdx < travSteps.length - 1) {
+            travIdx++;
+            renderTrav();
+          } else {
+            stopTravPlay();
+          }
+        }, 900);
+      }
+    });
+
+    renderTrav();
+
+    /* ============================================================
+       3. SLIDE 10: EXPRESSION TREE BUILD & EVALUATE SIMULATOR
+       ============================================================ */
+    const EXPR_PRESETS = [
+      { label: '3 2 * 5 6 / +', tokens: ['3', '2', '*', '5', '6', '/', '+'] },
+      { label: '8 2 / 3 -',     tokens: ['8', '2', '/', '3', '-'] },
+      { label: '4 5 + 2 *',     tokens: ['4', '5', '+', '2', '*'] }
+    ];
+
+    let exprTab = 'build'; // 'build' | 'eval'
+    let exprPresetIdx = 0;
+    let exprSteps = [];
+    let exprStepIdx = 0;
+    var exprTimer = null;
+
+    const exprSvg = document.getElementById('exprSvg');
+    const exprTokenStrip = document.getElementById('exprTokenStrip');
+    const exprStepBadge = document.getElementById('exprStepBadge');
+    const exprStepLog = document.getElementById('exprStepLog');
+    const exprCodePanel = document.getElementById('exprCodePanel');
+    const exprPrevBtn = document.getElementById('exprPrevBtn');
+    const exprNextBtn = document.getElementById('exprNextBtn');
+    const exprPlayBtn = document.getElementById('exprPlayBtn');
+    const exprResetBtn = document.getElementById('exprResetBtn');
+
+    function cloneTree(node) {
+      if (!node) return null;
+      return { id: node.id, val: node.val, left: cloneTree(node.left), right: cloneTree(node.right) };
+    }
+
+    function fmtNum(v) {
+      return Number.isInteger(v) ? String(v) : Number(v.toFixed(3)).toString();
+    }
+
+    function buildExprBuildSteps(tokens) {
+      const steps = [];
+      const stack = [];
+      let nextId = 1;
+
+      steps.push({
+        tokenIdx: -1,
+        stack: [],
+        hlLine: 0,
+        msg: '초기화: 빈 Stack에서 시작합니다. 후위 표기식 토큰을 왼쪽부터 하나씩 읽습니다.'
+      });
+
+      tokens.forEach((tok, idx) => {
+        const isOp = ['+', '-', '*', '/'].includes(tok);
+        if (!isOp) {
+          const node = { id: nextId++, val: tok, left: null, right: null };
+          stack.push(node);
+          steps.push({
+            tokenIdx: idx,
+            stack: stack.map(cloneTree),
+            hlLine: 2,
+            msg: `토큰 '${tok}' (피연산자) → 리프 노드 생성 후 Stack에 push! (스택 크기: ${stack.length})`
+          });
+        } else {
+          const t1 = stack.pop(); // right
+          const t2 = stack.pop(); // left
+          const node = { id: nextId++, val: tok, left: t2, right: t1 };
+          stack.push(node);
+          steps.push({
+            tokenIdx: idx,
+            stack: stack.map(cloneTree),
+            hlLine: 1,
+            msg: `토큰 '${tok}' (연산자) → t1=pop()(${t1.val}→오른쪽), t2=pop()(${t2.val}→왼쪽) 결합 후 push!`
+          });
+        }
+      });
+
+      steps.push({
+        tokenIdx: tokens.length,
+        stack: stack.map(cloneTree),
+        hlLine: 3,
+        msg: '✅ 수식트리 완성! Stack에 남은 유일한 트리가 최종 수식트리입니다.'
+      });
+      return steps;
+    }
+
+    function buildExprEvalSteps(tokens) {
+      // First construct final tree
+      const stack = [];
+      let nextId = 1;
+      tokens.forEach((tok) => {
+        if (['+', '-', '*', '/'].includes(tok)) {
+          const t1 = stack.pop();
+          const t2 = stack.pop();
+          stack.push({ id: nextId++, val: tok, left: t2, right: t1 });
+        } else {
+          stack.push({ id: nextId++, val: tok, left: null, right: null });
+        }
+      });
+      const root = stack[0];
+
+      const steps = [];
+      const values = {}; // nodeId -> computed value
+
+      steps.push({
+        root,
+        activeId: null,
+        values: { ...values },
+        hlLine: 0,
+        msg: '후위 순회(L → R → V)로 리프 노드부터 값을 계산해 루트로 올립니다.'
+      });
+
+      function dfs(n) {
+        if (!n.left && !n.right) {
+          const v = parseFloat(n.val);
+          values[n.id] = v;
+          steps.push({
+            root,
+            activeId: n.id,
+            values: { ...values },
+            hlLine: 1,
+            msg: `리프 노드 '${n.val}' 도달 → 숫자 값 ${fmtNum(v)} 반환.`
+          });
+          return v;
+        }
+        const t1 = dfs(n.left);
+        const t2 = dfs(n.right);
+        let res = 0;
+        if (n.val === '+') res = t1 + t2;
+        else if (n.val === '-') res = t1 - t2;
+        else if (n.val === '*') res = t1 * t2;
+        else if (n.val === '/') res = t1 / t2;
+        values[n.id] = res;
+        steps.push({
+          root,
+          activeId: n.id,
+          values: { ...values },
+          hlLine: 2,
+          msg: `연산자 '${n.val}': t1(Left)=${fmtNum(t1)}, t2(Right)=${fmtNum(t2)} → ${fmtNum(t1)} ${n.val} ${fmtNum(t2)} = ${fmtNum(res)}`
+        });
+        return res;
+      }
+
+      const finalVal = dfs(root);
+      steps.push({
+        root,
+        activeId: root.id,
+        values: { ...values },
+        hlLine: 3,
+        msg: `✅ 후위 순회 평가 완료! 최종 계산 결과 = ${fmtNum(finalVal)}`
+      });
+      return steps;
+    }
+
+    function getTreeHeight(n) {
+      if (!n) return 0;
+      return 1 + Math.max(getTreeHeight(n.left), getTreeHeight(n.right));
+    }
+
+    function renderSubtreeSVG(node, cx, cy, dx, dy, r, opts = {}) {
+      if (!node) return '';
+      let out = '';
+      if (node.left) {
+        const lx = cx - dx, ly = cy + dy;
+        out += `<line x1="${cx}" y1="${cy}" x2="${lx}" y2="${ly}" stroke="#475569" stroke-width="2.4"/>`;
+        out += renderSubtreeSVG(node.left, lx, ly, dx * 0.54, dy, r, opts);
+      }
+      if (node.right) {
+        const rx = cx + dx, ry = cy + dy;
+        out += `<line x1="${cx}" y1="${cy}" x2="${rx}" y2="${ry}" stroke="#475569" stroke-width="2.4"/>`;
+        out += renderSubtreeSVG(node.right, rx, ry, dx * 0.54, dy, r, opts);
+      }
+
+      const isOp = ['+', '-', '*', '/'].includes(node.val);
+      const isActive = opts.activeId === node.id;
+      const computed = opts.values && opts.values[node.id] !== undefined;
+
+      let fill = isOp ? '#1e293b' : '#0f172a';
+      let stroke = isOp ? '#3b82f6' : '#64748b';
+      let textFill = isOp ? '#93c5fd' : '#f8fafc';
+
+      if (isActive) {
+        fill = '#0891b2'; stroke = '#67e8f9'; textFill = '#ffffff';
+        out += `<circle cx="${cx}" cy="${cy}" r="${r + 7}" fill="none" stroke="#22d3ee" stroke-width="2" opacity="0.6"/>`;
+      } else if (computed) {
+        fill = '#065f46'; stroke = '#34d399'; textFill = '#ecfdf5';
+      }
+
+      out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>`;
+      out += `<text x="${cx}" y="${cy + 6}" text-anchor="middle" fill="${textFill}" font-size="${r > 18 ? 18 : 14}" font-weight="800" class="mono">${node.val}</text>`;
+
+      if (computed) {
+        const valText = fmtNum(opts.values[node.id]);
+        const bw = Math.max(38, valText.length * 9 + 14);
+        out += `<rect x="${cx + r - 4}" y="${cy - r - 10}" width="${bw}" height="21" rx="6" fill="${isActive ? '#06b6d4' : '#10b981'}"/>`;
+        out += `<text x="${cx + r - 4 + bw / 2}" y="${cy - r + 5}" text-anchor="middle" fill="#052e16" font-size="11.5" font-weight="900" class="mono">${valText}</text>`;
+      }
+      return out;
+    }
+
+    function renderExprCode(hlLine) {
+      if (exprTab === 'build') {
+        const l1 = hlLine === 1 ? 'hl-line' : '';
+        const l2 = hlLine === 2 ? 'hl-line' : '';
+        const l3 = hlLine === 3 ? 'hl-line' : '';
+        exprCodePanel.innerHTML = `
+          <div class="code-head">
+            <span>후위식 → 수식트리 구성 코드</span>
+            <span class="code-lang">Python</span>
+          </div>
+          <pre class="code" style="font-size:12px;"><span class="kw">def</span> <span class="fn">make_tree</span>(tokens):
+    stack = []
+    <span class="kw">for</span> tok <span class="kw">in</span> tokens:
+        <span class="kw">if</span> tok <span class="kw">in</span> (<span class="str">'+'</span>, <span class="str">'-'</span>, <span class="str">'*'</span>, <span class="str">'/'</span>):
+<span class="${l1}">            t1 = stack.<span class="fn">pop</span>()   <span class="cm"># RIGHT 자식</span></span>
+<span class="${l1}">            t2 = stack.<span class="fn">pop</span>()   <span class="cm"># LEFT 자식</span></span>
+<span class="${l1}">            stack.<span class="fn">append</span>(<span class="fn">Node</span>(tok, t2, t1))</span>
+        <span class="kw">else</span>:
+<span class="${l2}">            stack.<span class="fn">append</span>(<span class="fn">Node</span>(tok))</span>
+<span class="${l3}">    <span class="kw">return</span> stack.<span class="fn">pop</span>()</span></pre>
+        `;
+      } else {
+        const l1 = hlLine === 1 ? 'hl-line' : '';
+        const l2 = hlLine === 2 ? 'hl-line' : '';
+        const l3 = hlLine === 3 ? 'hl-line' : '';
+        exprCodePanel.innerHTML = `
+          <div class="code-head">
+            <span>postfixtree_evaluate(node)</span>
+            <span class="code-lang">Python</span>
+          </div>
+          <pre class="code" style="font-size:11.8px;"><span class="kw">def</span> <span class="fn">postfixtree_evaluate</span>(n):
+    <span class="kw">if</span> n.left <span class="kw">is None and</span> n.right <span class="kw">is None</span>:
+<span class="${l1}">        <span class="kw">return</span> <span class="fn">float</span>(n.item)   <span class="cm"># 리프: 숫자 반환</span></span>
+    t1 = <span class="fn">postfixtree_evaluate</span>(n.left)
+    t2 = <span class="fn">postfixtree_evaluate</span>(n.right)
+<span class="${l2}">    <span class="kw">match</span> n.item:</span>
+<span class="${l2}">        <span class="kw">case</span> <span class="str">'+'</span>: <span class="kw">return</span> t1 + t2</span>
+<span class="${l2}">        <span class="kw">case</span> <span class="str">'-'</span>: <span class="kw">return</span> t1 - t2</span>
+<span class="${l2}">        <span class="kw">case</span> <span class="str">'*'</span>: <span class="kw">return</span> t1 * t2</span>
+<span class="${l2}">        <span class="kw">case</span> <span class="str">'/'</span>: <span class="kw">return</span> t1 / t2</span>
+<span class="${l3}"><span class="cm"># 최종 반환값이 수식트리 전체의 계산 결과!</span></span></pre>
+        `;
+      }
+    }
+
+    function renderExpr() {
+      const preset = EXPR_PRESETS[exprPresetIdx];
+      const st = exprSteps[exprStepIdx];
+
+      exprStepBadge.textContent = `Step ${exprStepIdx} / ${exprSteps.length - 1}`;
+      exprStepLog.textContent = st.msg;
+      exprPrevBtn.disabled = exprStepIdx === 0;
+      exprNextBtn.disabled = exprStepIdx === exprSteps.length - 1;
+
+      // Token Strip
+      exprTokenStrip.innerHTML = preset.tokens.map((tok, i) => {
+        let cls = 'ds-chip';
+        if (exprTab === 'build') {
+          if (i < st.tokenIdx) cls += ' token-done';
+          else if (i === st.tokenIdx) cls += ' current';
+        }
+        return `<span class="${cls}" style="padding:2px 8px; font-size:12px;">${tok}</span>`;
+      }).join('');
+
+      renderExprCode(st.hlLine);
+
+      // SVG Rendering
+      if (exprTab === 'build') {
+        const stack = st.stack;
+        if (stack.length === 0) {
+          exprSvg.innerHTML = `
+            <rect x="40" y="30" width="600" height="295" rx="14" fill="none" stroke="rgba(148,163,184,0.2)" stroke-dasharray="6 6"/>
+            <text x="340" y="182" text-anchor="middle" fill="#64748b" font-size="16" font-weight="700">Stack이 비어 있습니다 (다음 단계를 눌러 토큰을 읽어보세요)</text>
+          `;
+        } else {
+          const count = stack.length;
+          const slotW = Math.min(220, 620 / count);
+          const startX = (680 - slotW * count) / 2;
+          let svgOut = `<text x="20" y="24" fill="#94a3b8" font-size="12" font-weight="700" class="mono">STACK (Bottom → Top, 총 ${count}개 서브트리)</text>`;
+          stack.forEach((tree, idx) => {
+            const x0 = startX + idx * slotW + 6;
+            const w = slotW - 12;
+            const isTop = idx === count - 1;
+            svgOut += `<rect x="${x0}" y="38" width="${w}" height="295" rx="12" fill="${isTop ? 'rgba(59,130,246,0.1)' : 'rgba(15,23,42,0.6)'}" stroke="${isTop ? '#3b82f6' : 'rgba(148,163,184,0.22)'}" stroke-width="${isTop ? 2 : 1.2}"/>`;
+            svgOut += `<text x="${x0 + w / 2}" y="58" text-anchor="middle" fill="${isTop ? '#60a5fa' : '#64748b'}" font-size="11.5" font-weight="800" class="mono">Slot ${idx}${isTop ? ' (TOP)' : ''}</text>`;
+            const h = getTreeHeight(tree);
+            const r = count === 1 ? 23 : (count === 2 ? 19 : 16);
+            const dx = count === 1 ? 130 : (w * 0.27);
+            const dy = h >= 3 ? 82 : 76;
+            const cy = h === 1 ? 185 : (h === 2 ? 135 : 98);
+            svgOut += renderSubtreeSVG(tree, x0 + w / 2, cy, dx, dy, r, {});
+          });
+          exprSvg.innerHTML = svgOut;
+        }
+      } else {
+        // Evaluate mode: render full tree centered
+        const h = getTreeHeight(st.root);
+        const dx = h >= 3 ? 145 : 120;
+        const dy = h >= 3 ? 105 : 115;
+        const cy = h >= 3 ? 68 : 105;
+        let svgOut = `<text x="20" y="24" fill="#22d3ee" font-size="12" font-weight="700" class="mono">후위 순회 계산 (Bottom-Up Evaluation)</text>`;
+        svgOut += renderSubtreeSVG(st.root, 340, cy, dx, dy, 24, { activeId: st.activeId, values: st.values });
+        exprSvg.innerHTML = svgOut;
+      }
+    }
+
+    function rebuildExprSim() {
+      stopExprPlay();
+      const tokens = EXPR_PRESETS[exprPresetIdx].tokens;
+      exprSteps = exprTab === 'build' ? buildExprBuildSteps(tokens) : buildExprEvalSteps(tokens);
+      exprStepIdx = 0;
+      renderExpr();
+    }
+
+    function stopExprPlay() {
+      if (exprTimer) {
+        clearInterval(exprTimer);
+        exprTimer = null;
+        exprPlayBtn.textContent = '▶ 재생';
+      }
+    }
+
+    document.querySelectorAll('#exprTabBtns .sim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#exprTabBtns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        exprTab = btn.dataset.tab;
+        rebuildExprSim();
+      });
+    });
+
+    document.querySelectorAll('#exprPresetBtns .sim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#exprPresetBtns .sim-btn').forEach(b => b.classList.remove('cyan-active'));
+        btn.classList.add('cyan-active');
+        exprPresetIdx = Number(btn.dataset.preset);
+        rebuildExprSim();
+      });
+    });
+
+    exprPrevBtn.addEventListener('click', () => { stopExprPlay(); if (exprStepIdx > 0) { exprStepIdx--; renderExpr(); } });
+    exprNextBtn.addEventListener('click', () => { stopExprPlay(); if (exprStepIdx < exprSteps.length - 1) { exprStepIdx++; renderExpr(); } });
+    exprResetBtn.addEventListener('click', () => { stopExprPlay(); exprStepIdx = 0; renderExpr(); });
+    exprPlayBtn.addEventListener('click', () => {
+      if (exprTimer) {
+        stopExprPlay();
+      } else {
+        if (exprStepIdx >= exprSteps.length - 1) exprStepIdx = 0;
+        exprPlayBtn.textContent = '⏸ 정지';
+        exprTimer = setInterval(() => {
+          if (exprStepIdx < exprSteps.length - 1) {
+            exprStepIdx++;
+            renderExpr();
+          } else {
+            stopExprPlay();
+          }
+        }, 950);
+      }
+    });
+
+    rebuildExprSim();
+  </script>
+</body>
+</html>

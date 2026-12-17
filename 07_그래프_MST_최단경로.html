@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Part 7. 그래프 · MST · 최단경로 — 자료구조 기말 총정리</title>
+  <style>
+    :root {
+      --bg-viewport: #050d0b;
+      --bg-slide: #091512;
+      --bg-surface: #0f1f1b;
+      --bg-card: #132823;
+      --bg-card-alt: #19342d;
+      --bg-code: #060f0c;
+      --border: rgba(16, 185, 129, 0.18);
+      --border-strong: rgba(16, 185, 129, 0.34);
+
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      /* Part 7 Theme: Emerald & Violet */
+      --accent: #10b981;
+      --accent-light: #34d399;
+      --accent-soft: rgba(16, 185, 129, 0.15);
+      --accent-border: rgba(16, 185, 129, 0.42);
+
+      --violet: #8b5cf6;
+      --violet-light: #a78bfa;
+      --violet-soft: rgba(139, 92, 246, 0.16);
+      --violet-border: rgba(139, 92, 246, 0.44);
+
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #0d2b22 0%, var(--bg-viewport) 70%);
+      color: var(--text-main); font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .progress-track { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: rgba(148,163,184,0.16); z-index: 200; }
+    .progress-fill { height: 100%; width: 7.69%; background: linear-gradient(90deg, var(--accent), var(--violet)); transition: width 0.25s ease; }
+
+    .top-bar { position: fixed; top: 10px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 150; pointer-events: none; }
+    .top-bar-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      background: rgba(15, 31, 27, 0.88); border: 1px solid var(--border-strong); color: var(--text-sub);
+      font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer;
+      backdrop-filter: blur(8px); transition: all 0.18s ease; font-family: var(--font-sans);
+    }
+    .nav-pill:hover { background: rgba(25, 52, 45, 0.96); color: #fff; border-color: var(--accent-light); }
+    .nav-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-light); }
+
+    .app-shell { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 46px 20px 58px; }
+    body.is-fullscreen .app-shell { padding: 8px; }
+    body.is-fullscreen .top-bar { opacity: 0.25; transition: opacity 0.2s; }
+    body.is-fullscreen .top-bar:hover { opacity: 1; }
+
+    .stage-frame { position: relative; width: 1280px; height: 720px; transform-origin: center center; flex-shrink: 0; }
+    .slide {
+      position: absolute; inset: 0; width: 1280px; height: 720px;
+      background: var(--bg-slide); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: 0 28px 70px -15px rgba(0,0,0,0.8); overflow: hidden; display: none; flex-direction: column;
+    }
+    .slide.active { display: flex; animation: slideIn 0.22s ease-out; }
+    @keyframes slideIn { from { opacity: 0.4; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .slide-accent-line { height: 4px; width: 100%; background: linear-gradient(90deg, var(--accent) 0%, var(--violet) 100%); flex-shrink: 0; }
+    .slide-header {
+      padding: 15px 40px 11px; border-bottom: 1px solid var(--border);
+      background: rgba(15, 31, 27, 0.82); display: flex; align-items: flex-end; justify-content: space-between; flex-shrink: 0;
+    }
+    .slide-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--violet-light); margin-bottom: 4px; }
+    .kicker-badge { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-light); padding: 1px 8px; border-radius: 999px; font-size: 10.5px; }
+    .slide-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-main); line-height: 1.2; }
+    .slide-ref { font-size: 12px; font-weight: 600; color: var(--text-muted); background: rgba(25,52,45,0.78); border: 1px solid var(--border); padding: 5px 11px; border-radius: 8px; white-space: nowrap; }
+    .slide-body { flex: 1; padding: 15px 40px 13px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; min-height: 0; }
+    .slide-footer {
+      height: 34px; padding: 0 40px; border-top: 1px solid var(--border);
+      background: rgba(15, 31, 27, 0.88); display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--text-muted); flex-shrink: 0;
+    }
+
+    .bottom-controls {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px; padding: 6px 14px;
+      background: rgba(15, 31, 27, 0.92); border: 1px solid var(--border-strong);
+      border-radius: 999px; backdrop-filter: blur(10px); z-index: 150;
+    }
+    .ctrl-btn {
+      background: rgba(25, 52, 45, 0.88); border: 1px solid var(--border); color: var(--text-main);
+      padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease; font-family: var(--font-sans);
+    }
+    .ctrl-btn:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #052e16; }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .slide-counter { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--accent-light); min-width: 66px; text-align: center; }
+    .key-hint { font-size: 11px; color: var(--text-muted); border-left: 1px solid var(--border); padding-left: 10px; }
+
+    /* TOC Drawer */
+    .toc-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.6); backdrop-filter: blur(3px); z-index: 250; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toc-backdrop.open { opacity: 1; pointer-events: auto; }
+    .toc-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 355px; background: #0a1814;
+      border-right: 1px solid var(--border-strong); z-index: 260; transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.16,1,0.3,1); display: flex; flex-direction: column; padding: 20px 18px;
+    }
+    .toc-drawer.open { transform: translateX(0); }
+    .toc-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .toc-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .toc-close { background: transparent; border: 1px solid var(--border); color: var(--text-sub); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+    .toc-close:hover { background: var(--bg-card); color: #fff; }
+    .toc-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .toc-item {
+      display: flex; align-items: center; gap: 10px; padding: 7.5px 11px; border-radius: 9px;
+      background: transparent; border: 1px solid transparent; color: var(--text-sub);
+      text-align: left; cursor: pointer; font-family: var(--font-sans); font-size: 12.4px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .toc-item:hover { background: var(--bg-card); color: var(--text-main); }
+    .toc-item.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-light); }
+    .toc-num { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: rgba(148,163,184,0.14); color: var(--text-muted); }
+    .toc-item.active .toc-num { background: var(--accent); color: #052e16; }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+    .grid-2-wide-left { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; min-height: 0; }
+    .flex-1 { flex: 1; min-height: 0; }
+    .col-stack { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+
+    /* Cards & Callouts */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0;
+    }
+    .card-title { font-size: 14.5px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .dot.violet { background: var(--violet); }
+    .dot.cyan { background: var(--cyan); }
+    .dot.amber { background: var(--amber); }
+    .dot.rose { background: var(--rose); }
+
+    .callout {
+      border-radius: 10px; padding: 9px 13px; font-size: 12.6px; line-height: 1.46;
+      border-left: 3.5px solid var(--accent); background: var(--accent-soft); color: var(--text-sub);
+    }
+    .callout strong { color: var(--text-main); }
+    .callout.violet { border-left-color: var(--violet); background: var(--violet-soft); }
+    .callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.danger { border-left-color: var(--rose); background: var(--rose-soft); }
+
+    ul.bullet-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.8px; line-height: 1.45; color: var(--text-sub); }
+    ul.bullet-list li { position: relative; padding-left: 15px; }
+    ul.bullet-list li::before { content: "▸"; position: absolute; left: 0; color: var(--accent-light); font-weight: 700; }
+    ul.bullet-list strong { color: var(--text-main); }
+
+    .code-box { background: var(--bg-code); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .code-head {
+      background: #0d211b; padding: 5px 12px; font-size: 11px; font-weight: 700;
+      color: var(--text-muted); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono);
+    }
+    .code-lang { color: var(--accent-light); font-size: 10px; background: var(--accent-soft); padding: 1px 7px; border-radius: 4px; }
+    pre.code { padding: 8px 12px; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.44; color: #e2e8f0; overflow-x: auto; white-space: pre; }
+    .kw { color: #c084fc; font-weight: 600; }
+    .fn { color: #34d399; }
+    .num { color: #fbbf24; }
+    .cm { color: #64748b; font-style: italic; }
+    .hl-line { display: block; background: rgba(16, 185, 129, 0.2); margin: 0 -12px; padding: 0 12px; border-left: 3px solid var(--violet-light); }
+    code.inline {
+      font-family: var(--font-mono); font-size: 0.9em;
+      background: rgba(16, 185, 129, 0.16); color: #6ee7b7;
+      padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    /* Tables */
+    table.styled-table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    table.styled-table th { background: #16332b; color: var(--accent-light); font-weight: 700; text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border-strong); }
+    table.styled-table td { padding: 6.5px 10px; border-bottom: 1px solid var(--border); color: var(--text-sub); vertical-align: middle; }
+    table.styled-table tr:last-child td { border-bottom: none; }
+    table.styled-table tr.row-active td { background: rgba(139, 92, 246, 0.2); color: #fff; font-weight: 700; }
+    table.styled-table tr.row-done td { background: rgba(16, 185, 129, 0.12); color: #ecfdf5; }
+
+    /* Cover */
+    .slide-cover {
+      background:
+        radial-gradient(circle at 82% 22%, rgba(139, 92, 246, 0.24), transparent 44%),
+        radial-gradient(circle at 18% 82%, rgba(16, 185, 129, 0.24), transparent 46%),
+        linear-gradient(135deg, #050f0c 0%, #0d241e 55%, #081612 100%);
+      padding: 52px 60px; justify-content: space-between;
+    }
+    .cover-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 36px; align-items: center; flex: 1; }
+    .cover-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-light);
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-bottom: 20px;
+    }
+    .cover-title {
+      font-size: 42px; font-weight: 900; line-height: 1.16; letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 30%, #6ee7b7 70%, #c4b5fd 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 14px;
+    }
+    .cover-subtitle { font-size: 18px; color: var(--text-sub); font-weight: 500; margin-bottom: 26px; }
+    .badge-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kw-badge {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 8px;
+      background: rgba(19, 40, 35, 0.92); border: 1px solid var(--border-strong); color: #e2e8f0;
+    }
+    .kw-badge.em { border-color: var(--accent-border); color: #6ee7b7; background: var(--accent-soft); }
+    .kw-badge.vio { border-color: var(--violet-border); color: #c4b5fd; background: var(--violet-soft); }
+
+    /* Interactive */
+    .sim-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 7px 12px; flex-shrink: 0;
+    }
+    .btn-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .sim-btn {
+      background: #1a3830; border: 1px solid var(--border-strong); color: var(--text-sub);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease; font-family: var(--font-sans);
+    }
+    .sim-btn:hover:not(:disabled) { border-color: var(--accent-light); color: #fff; background: #224a40; }
+    .sim-btn.active { background: linear-gradient(135deg, var(--accent), #059669); border-color: var(--accent-light); color: #052e16; }
+    .sim-btn.vio-active { background: linear-gradient(135deg, var(--violet), #7c3aed); border-color: var(--violet-light); color: #fff; }
+    .sim-btn.play { background: var(--violet-soft); border-color: var(--violet-border); color: #c4b5fd; }
+    .sim-btn.play:hover { background: var(--violet); color: #fff; }
+    .sim-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .svg-stage {
+      background: #07120f; border: 1px solid var(--border); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+    }
+    .step-log {
+      font-size: 12.4px; color: var(--text-main);
+      background: rgba(16, 185, 129, 0.12); border: 1px solid var(--accent-border);
+      border-radius: 9px; padding: 7px 12px; line-height: 1.42; min-height: 38px; display: flex; align-items: center;
+    }
+
+    .edge-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; flex: 1; min-height: 0; }
+    .edge-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 10px; border-radius: 7px; font-family: var(--font-mono); font-size: 12px;
+      background: #0d1d19; border: 1px solid rgba(148,163,184,0.14); color: var(--text-sub);
+    }
+    .edge-row.taken { background: rgba(16,185,129,0.18); border-color: #10b981; color: #6ee7b7; font-weight: 800; }
+    .edge-row.skipped { background: rgba(244,63,94,0.14); border-color: #f43f5e; color: #fda4af; text-decoration: line-through; }
+    .edge-row.checking { background: rgba(245,158,11,0.2); border-color: #f59e0b; color: #fde68a; font-weight: 800; }
+
+    .checklist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .check-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
+      padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .check-num {
+      width: 25px; height: 25px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--accent), var(--violet));
+      color: #fff; font-family: var(--font-mono); font-size: 12.5px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .check-title { font-size: 13.2px; font-weight: 800; color: var(--text-main); margin-bottom: 3px; }
+    .check-desc { font-size: 12px; line-height: 1.44; color: var(--text-sub); }
+
+    svg text { font-family: var(--font-sans); user-select: none; }
+    svg text.mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="top-bar">
+    <div class="top-bar-group">
+      <a href="index.html" class="nav-pill">← index.html</a>
+      <button class="nav-pill" id="tocToggleBtn">☰ 목차</button>
+    </div>
+    <div class="top-bar-group">
+      <button class="nav-pill" id="fullscreenBtn">⛶ 전체화면</button>
+    </div>
+  </div>
+
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+  <aside class="toc-drawer" id="tocDrawer" aria-label="슬라이드 목차">
+    <div class="toc-header">
+      <div class="toc-title">Part 7. 그래프 · MST · 최단경로</div>
+      <button class="toc-close" id="tocCloseBtn">✕</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </aside>
+
+  <main class="app-shell">
+    <div class="stage-frame" id="stageFrame">
+
+      <!-- ================= SLIDE 1: 표지 ================= -->
+      <section class="slide slide-cover active" data-title="표지 — Part 7. 그래프 · MST · 최단경로">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-tag">📗 자료구조 및 알고리즘 · 기말고사 총정리 (Final Part)</div>
+            <h1 class="cover-title">Part 7.<br/>그래프 · 최소 신장 트리<br/>· 최단 경로</h1>
+            <p class="cover-subtitle">통합본 p.257~323 · 인접행렬/리스트 · DFS/BFS · Kruskal · Prim · Dijkstra</p>
+            <div class="badge-wrap">
+              <span class="kw-badge em">Graph G=(V,E)</span>
+              <span class="kw-badge">Adj Matrix / List</span>
+              <span class="kw-badge em">DFS / BFS</span>
+              <span class="kw-badge vio">Spanning Tree</span>
+              <span class="kw-badge em">Kruskal (Union-Find)</span>
+              <span class="kw-badge vio">Prim</span>
+              <span class="kw-badge vio">Dijkstra</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; align-items:center;">
+            <svg viewBox="0 0 420 360" width="410" height="350" font-family="var(--font-mono)">
+              <!-- Weighted Graph Illustration -->
+              <g stroke="#334155" stroke-width="2.5">
+                <line x1="80" y1="90" x2="210" y2="55"/>
+                <line x1="80" y1="90" x2="140" y2="230"/>
+                <line x1="210" y1="55" x2="340" y2="115"/>
+                <line x1="140" y1="230" x2="295" y2="260"/>
+                <line x1="210" y1="55" x2="295" y2="260"/>
+              </g>
+              <!-- MST / Shortest Path Highlight -->
+              <g stroke="#10b981" stroke-width="4" stroke-linecap="round">
+                <line x1="80" y1="90" x2="210" y2="55"/>
+                <line x1="210" y1="55" x2="140" y2="230"/>
+                <line x1="140" y1="230" x2="295" y2="260"/>
+                <line x1="295" y1="260" x2="340" y2="115"/>
+              </g>
+              <!-- Weights -->
+              <g font-size="13" font-weight="800" fill="#6ee7b7">
+                <text x="142" y="60">2</text><text x="164" y="148">1</text>
+                <text x="218" y="264">3</text><text x="334" y="196">4</text>
+              </g>
+              <!-- Nodes -->
+              <circle cx="80"  cy="90"  r="24" fill="#065f46" stroke="#34d399" stroke-width="2.8"/><text x="80"  y="96"  text-anchor="middle" fill="#fff" font-size="17" font-weight="900">0</text>
+              <circle cx="210" cy="55"  r="24" fill="#132823" stroke="#10b981" stroke-width="2.5"/><text x="210" y="61"  text-anchor="middle" fill="#fff" font-size="17" font-weight="900">1</text>
+              <circle cx="140" cy="230" r="24" fill="#132823" stroke="#10b981" stroke-width="2.5"/><text x="140" y="236" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">2</text>
+              <circle cx="295" cy="260" r="24" fill="#4c1d95" stroke="#a78bfa" stroke-width="2.8"/><text x="295" y="266" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">3</text>
+              <circle cx="340" cy="115" r="24" fill="#4c1d95" stroke="#a78bfa" stroke-width="2.8"/><text x="340" y="121" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">4</text>
+
+              <rect x="40" y="305" width="340" height="38" rx="10" fill="rgba(15,31,27,0.9)" stroke="rgba(139,92,246,0.4)"/>
+              <text x="210" y="329" text-anchor="middle" fill="#c4b5fd" font-size="13" font-weight="800">Kruskal · Prim (MST) &amp; Dijkstra (최단경로)</text>
+            </svg>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:16px; font-size:13px; color:var(--text-muted);">
+          <span>키보드 <code class="inline">←</code> <code class="inline">→</code> 로 슬라이드 이동 · <code class="inline">M</code> 목차 · <code class="inline">F</code> 전체화면</span>
+          <span style="color:var(--accent-light); font-weight:700;">13 Slides · MST &amp; Dijkstra Interactive Simulators</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 2: 그래프 개념, 오일러 경로 & 트리 비교 ================= -->
+      <section class="slide" data-title="그래프 개념, 오일러 경로 &amp; 트리와의 비교">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">FOUNDATIONS</span> Graph · Euler Path · vs Tree</div>
+            <h2 class="slide-title">그래프 개념, 오일러 경로 &amp; 트리와의 비교</h2>
+          </div>
+          <div class="slide-ref">통합본 p.257 ~ 264</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2" style="flex-shrink:0;">
+            <div class="callout">
+              <strong>그래프 정의 <code class="inline">G = (V, E)</code>:</strong> 정점(Vertex)과 간선(Edge/Arc)으로 객체 간 복잡한 다대다(M:N) 관계를 표현.
+            </div>
+            <div class="callout violet">
+              <strong>오일러의 쾨니히스베르크 다리 문제 (한붓그리기):</strong><br/>
+              • <strong>오일러 경로:</strong> 홀수 차수 정점이 <strong>정확히 2개</strong> (또는 0개)<br/>
+              • <strong>오일러 회로 (출발점 복귀):</strong> <strong>모든 정점의 차수가 짝수!</strong>
+            </div>
+          </div>
+
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot"></span>그래프 vs 트리 핵심 비교표 (p.263) &amp; 완전 그래프 간선 수</div>
+            <table class="styled-table">
+              <thead>
+                <tr>
+                  <th style="width:20%;">비교 항목</th>
+                  <th style="width:40%;">그래프 (Graph)</th>
+                  <th style="width:40%;">트리 (Tree)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>사이클 (Cycle)</strong></td><td>가능 (자체 간선 self-loop 포함 가능)</td><td><strong style="color:#34d399;">불가 (비순환 연결 그래프)</strong></td></tr>
+                <tr><td><strong>간선 수 (|E|)</strong></td><td>최대 무방향 <code class="inline">n(n-1)/2</code> · 유방향 <code class="inline">n(n-1)</code></td><td>항상 <strong><code class="inline">V - 1</code>개</strong></td></tr>
+                <tr><td><strong>두 정점 간 경로</strong></td><td>여러 경로 존재 가능 (또는 없음)</td><td>임의 두 정점 간 <strong>단순 경로가 유일!</strong></td></tr>
+                <tr><td><strong>계층 / 루트</strong></td><td>부모-자식 관계 및 루트 개념 없음</td><td>계층적 구조 · 루트 노드 존재</td></tr>
+                <tr><td><strong>방향성</strong></td><td>무방향 / 방향 / 가중치 그래프</td><td>보통 루트→자식 단방향 계층</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>2 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 3: 그래프 표현 (인접 행렬 vs 인접 리스트) ================= -->
+      <section class="slide" data-title="그래프 종류, 용어 &amp; 표현 (인접 행렬 vs 인접 리스트)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">REPRESENTATION</span> Adjacency Matrix vs List</div>
+            <h2 class="slide-title">그래프 종류, 용어 &amp; 표현 (인접 행렬 vs 인접 리스트)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.265 ~ 272</div>
+        </div>
+        <div class="slide-body">
+          <div class="callout" style="flex-shrink:0;">
+            <strong>핵심 용어:</strong> 무방향 <code class="inline">(u, v)</code> vs 방향 <code class="inline">&lt;u, v&gt;</code> · 가중치 그래프(네트워크) · 차수(degree / in-degree, out-degree) · 경로(path) · 단순 경로 · 사이클 · 경로 길이.
+          </div>
+
+          <div class="grid-2 flex-1">
+            <!-- Adjacency Matrix -->
+            <div class="card">
+              <div class="card-title"><span class="dot amber"></span>1. 인접 행렬 (Adjacency Matrix) — 2차원 배열</div>
+              <ul class="bullet-list" style="font-size:12.4px;">
+                <li><strong>장점:</strong> 두 정점 간 간선 존재 여부 <code class="inline">M[u][v]</code>를 <strong><code class="inline">O(1)</code></strong>에 즉시 확인!</li>
+                <li><strong>단점:</strong> 공간 <strong><code class="inline">O(V²)</code></strong> → 간선이 적은 희소 그래프에서 메모리 낭비.</li>
+                <li><strong>적합:</strong> 간선이 많은 <strong>밀집 그래프 (Dense Graph)</strong>.</li>
+              </ul>
+              <div class="code-box flex-1">
+                <div class="code-head"><span>4정점 무방향 그래프 인접 행렬</span><span class="code-lang">O(V²)</span></div>
+                <pre class="code">adj_mat = [
+  [<span class="num">0</span>, <span class="num">1</span>, <span class="num">1</span>, <span class="num">0</span>],  <span class="cm"># 정점 0: 1, 2와 연결</span>
+  [<span class="num">1</span>, <span class="num">0</span>, <span class="num">1</span>, <span class="num">1</span>],  <span class="cm"># 정점 1: 0, 2, 3과 연결</span>
+  [<span class="num">1</span>, <span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>],  <span class="cm"># 정점 2: 0, 1과 연결</span>
+  [<span class="num">0</span>, <span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>],  <span class="cm"># 정점 3: 1과 연결 (대칭 행렬!)</span>
+]</pre>
+              </div>
+            </div>
+
+            <!-- Adjacency List -->
+            <div class="card" style="border-color:var(--accent-border);">
+              <div class="card-title"><span class="dot"></span>2. 인접 리스트 (Adjacency List) — 리스트 / 딕셔너리</div>
+              <ul class="bullet-list" style="font-size:12.4px;">
+                <li><strong>장점:</strong> 공간 <strong><code class="inline">O(V + E)</code></strong> 절약, 정점 <code class="inline">u</code>의 모든 이웃 순회가 매우 빠름!</li>
+                <li><strong>단점:</strong> 특정 간선 <code class="inline">(u, v)</code> 존재 확인에 최대 <code class="inline">O(deg(u))</code> 소요.</li>
+                <li><strong>적합:</strong> 간선이 적은 <strong>희소 그래프 (Sparse Graph)</strong> (현실 그래프 대부분!).</li>
+              </ul>
+              <div class="code-box flex-1">
+                <div class="code-head"><span>동일 그래프 인접 리스트 (Python dict/list)</span><span class="code-lang">O(V+E)</span></div>
+                <pre class="code">adj_list = {
+  <span class="num">0</span>: [<span class="num">1</span>, <span class="num">2</span>],
+  <span class="num">1</span>: [<span class="num">0</span>, <span class="num">2</span>, <span class="num">3</span>],
+  <span class="num">2</span>: [<span class="num">0</span>, <span class="num">1</span>],
+  <span class="num">3</span>: [<span class="num">1</span>]
+}  <span class="cm"># 가중치 그래프면 (이웃, 비용) 튜플 저장!</span></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>3 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 4: 그래프 탐색 DFS & BFS ================= -->
+      <section class="slide" data-title="그래프 탐색: DFS &amp; BFS (10정점 강의 예제)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">TRAVERSAL</span> Graph DFS vs BFS</div>
+            <h2 class="slide-title">그래프 탐색: DFS &amp; BFS (강의 10정점 예제 비교)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.273 ~ 282</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: DFS & BFS Python Patterns -->
+            <div class="col-stack">
+              <div class="code-box">
+                <div class="code-head"><span>DFS (스택) — 작은 번호 먼저 방문하려면 reversed() push!</span><span class="code-lang">Python</span></div>
+                <pre class="code">tovisit = [start]; visited = <span class="fn">set</span>()
+<span class="kw">while</span> tovisit:
+    n = tovisit.<span class="fn">pop</span>()
+    <span class="kw">if</span> n <span class="kw">not in</span> visited:
+        visited.<span class="fn">add</span>(n)
+<span class="hl-line">        <span class="kw">for</span> j <span class="kw">in</span> <span class="fn">reversed</span>(data[n]): tovisit.<span class="fn">append</span>(j)</span></pre>
+              </div>
+
+              <div class="code-box">
+                <div class="code-head"><span>BFS (큐 deque) — 큐에 넣을 때 visited=True!</span><span class="code-lang">Python</span></div>
+                <pre class="code">q = <span class="fn">deque</span>([start]); visited[start] = <span class="kw">True</span>
+<span class="kw">while</span> q:
+    n = q.<span class="fn">popleft</span>()
+    <span class="kw">for</span> nxt <span class="kw">in</span> data[n]:
+        <span class="kw">if not</span> visited[nxt]:
+<span class="hl-line">            visited[nxt] = <span class="kw">True</span>; q.<span class="fn">append</span>(nxt) <span class="cm"># 중복 방지!</span></span></pre>
+              </div>
+
+              <div class="callout violet" style="font-size:12.2px;">
+                <strong>시간복잡도:</strong> 인접 리스트 <code class="inline">O(V + E)</code> / 인접 행렬 <code class="inline">O(V²)</code>.
+              </div>
+            </div>
+
+            <!-- Right: 10-vertex Graph SVG (Start = 3) -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>강의 10정점 그래프 (출발 = <code class="inline">3</code>): DFS vs BFS 방문 순서</div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 540 365" width="100%" height="100%" font-family="var(--font-mono)">
+                  <!-- Edges -->
+                  <g stroke="#475569" stroke-width="2.2">
+                    <line x1="210" y1="54" x2="115" y2="122"/>
+                    <line x1="210" y1="54" x2="225" y2="132"/>
+                    <line x1="210" y1="54" x2="345" y2="122"/>
+                    <line x1="115" y1="122" x2="65" y2="205"/>
+                    <line x1="115" y1="122" x2="155" y2="205"/>
+                    <line x1="225" y1="132" x2="345" y2="122"/>
+                    <line x1="345" y1="122" x2="295" y2="205"/>
+                    <line x1="345" y1="122" x2="415" y2="205"/>
+                    <line x1="415" y1="205" x2="480" y2="145"/>
+                    <line x1="415" y1="205" x2="480" y2="250"/>
+                  </g>
+                  <!-- BFS Level Dashed Rings -->
+                  <ellipse cx="210" cy="54" rx="34" ry="28" fill="none" stroke="rgba(16,185,129,0.45)" stroke-dasharray="4 3"/>
+                  <text x="255" y="48" fill="#34d399" font-size="11" font-weight="800">Lv 0: {3}</text>
+                  <text x="392" y="100" fill="#34d399" font-size="11" font-weight="800">Lv 1: {1,4,5}</text>
+
+                  <!-- Nodes -->
+                  <g font-size="14" font-weight="800">
+                    <circle cx="210" cy="54"  r="20" fill="#065f46" stroke="#34d399" stroke-width="2.6"/><text x="210" y="60"  text-anchor="middle" fill="#fff">3</text>
+                    <circle cx="115" cy="122" r="18" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.2"/><text x="115" y="128" text-anchor="middle" fill="#fff">1</text>
+                    <circle cx="225" cy="132" r="18" fill="#132823" stroke="#10b981" stroke-width="2"/><text x="225" y="138" text-anchor="middle" fill="#e2e8f0">4</text>
+                    <circle cx="345" cy="122" r="18" fill="#132823" stroke="#10b981" stroke-width="2"/><text x="345" y="128" text-anchor="middle" fill="#e2e8f0">5</text>
+                    <circle cx="65"  cy="205" r="17" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/><text x="65"  y="211" text-anchor="middle" fill="#fff">0</text>
+                    <circle cx="155" cy="205" r="17" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/><text x="155" y="211" text-anchor="middle" fill="#fff">2</text>
+                    <circle cx="295" cy="205" r="17" fill="#091512" stroke="#64748b" stroke-width="1.8"/><text x="295" y="211" text-anchor="middle" fill="#cbd5e1">6</text>
+                    <circle cx="415" cy="205" r="17" fill="#091512" stroke="#64748b" stroke-width="1.8"/><text x="415" y="211" text-anchor="middle" fill="#cbd5e1">7</text>
+                    <circle cx="480" cy="145" r="16" fill="#091512" stroke="#64748b" stroke-width="1.8"/><text x="480" y="151" text-anchor="middle" fill="#cbd5e1">8</text>
+                    <circle cx="480" cy="250" r="16" fill="#091512" stroke="#64748b" stroke-width="1.8"/><text x="480" y="256" text-anchor="middle" fill="#cbd5e1">9</text>
+                  </g>
+
+                  <!-- Order Summary -->
+                  <rect x="14" y="276" width="512" height="36" rx="8" fill="rgba(59,130,246,0.16)" stroke="#3b82f6"/>
+                  <text x="28" y="299" fill="#93c5fd" font-size="12.5" font-weight="800">DFS: 3 → 1 → 0 → 2 → 4 → 5 → 6 → 7 → 8 → 9</text>
+
+                  <rect x="14" y="320" width="512" height="36" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10b981"/>
+                  <text x="28" y="343" fill="#6ee7b7" font-size="12.5" font-weight="800">BFS: 3 → 1 → 4 → 5 → 0 → 2 → 6 → 7 → 8 → 9</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>4 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 5: 신장 트리 & MST ================= -->
+      <section class="slide" data-title="신장 트리 (Spanning Tree) &amp; 최소 비용 신장 트리 (MST)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">MST CONCEPT</span> Minimum Spanning Tree</div>
+            <h2 class="slide-title">신장 트리 (Spanning Tree) &amp; 최소 비용 신장 트리 (MST)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.283 ~ 288</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>신장 트리 (Spanning Tree)</div>
+                <ul class="bullet-list">
+                  <li>무방향 연결 그래프의 <strong>모든 정점 <code class="inline">n</code>개</strong>를 포함하면서, <strong>사이클 없이 <code class="inline">n - 1</code>개의 간선</strong>으로 연결한 트리!</li>
+                  <li>하나의 그래프에서 여러 개의 신장 트리가 존재할 수 있음 (DFS/BFS 탐색 트리도 신장 트리).</li>
+                </ul>
+              </div>
+
+              <div class="card flex-1" style="border-color:var(--accent-border);">
+                <div class="card-title"><span class="dot violet"></span>최소 비용 신장 트리 (MST)</div>
+                <ul class="bullet-list">
+                  <li>가능한 모든 신장 트리 중 <strong>간선 가중치의 총합이 최소</strong>인 트리!</li>
+                  <li><strong>대표 응용:</strong> 통신망 구축, 도로망/철도망, 상수도 배관, 전기회로 최소 배선.</li>
+                  <li><strong>2대 알고리즘:</strong> <strong>Kruskal</strong>(간선 중심) &amp; <strong>Prim</strong>(정점 중심) — 둘 다 <strong>탐욕법(Greedy)</strong> 기반이지만 <strong>항상 최적해(Optimal)를 보장!</strong></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Visual SVG: Original Graph -> MST -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>가중치 그래프 → MST (정점 6개, 간선 5개, 최소 비용 = 12)</div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 540 360" width="100%" height="100%" font-family="var(--font-mono)">
+                  <!-- Non-MST Edges (Dashed) -->
+                  <g stroke="#334155" stroke-width="2.2" stroke-dasharray="6 4">
+                    <line x1="90" y1="85" x2="210" y2="85"/>
+                    <line x1="360" y1="255" x2="465" y2="170"/>
+                  </g>
+                  <text x="150" y="72" text-anchor="middle" fill="#64748b" font-size="13">4 (제외)</text>
+                  <text x="435" y="232" text-anchor="middle" fill="#64748b" font-size="13">6 (제외)</text>
+
+                  <!-- MST Edges (Solid Emerald) -->
+                  <g stroke="#10b981" stroke-width="4.2" stroke-linecap="round">
+                    <line x1="90" y1="85" x2="155" y2="220"/>
+                    <line x1="210" y1="85" x2="155" y2="220"/>
+                    <line x1="155" y1="220" x2="315" y2="155"/>
+                    <line x1="315" y1="155" x2="360" y2="255"/>
+                    <line x1="315" y1="155" x2="465" y2="170"/>
+                  </g>
+                  <g fill="#6ee7b7" font-size="14" font-weight="900">
+                    <text x="106" y="165">3</text>
+                    <text x="198" y="165">2</text>
+                    <text x="235" y="176">1</text>
+                    <text x="322" y="220">1</text>
+                    <text x="395" y="150">5</text>
+                  </g>
+
+                  <!-- Nodes 0..5 -->
+                  <g font-size="16" font-weight="900">
+                    <circle cx="90"  cy="85"  r="22" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="90"  y="91"  text-anchor="middle" fill="#fff">0</text>
+                    <circle cx="210" cy="85"  r="22" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="210" y="91"  text-anchor="middle" fill="#fff">1</text>
+                    <circle cx="155" cy="220" r="22" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="155" y="226" text-anchor="middle" fill="#fff">2</text>
+                    <circle cx="315" cy="155" r="22" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="315" y="161" text-anchor="middle" fill="#fff">3</text>
+                    <circle cx="360" cy="255" r="22" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="360" y="261" text-anchor="middle" fill="#fff">4</text>
+                    <circle cx="465" cy="170" r="22" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="465" y="176" text-anchor="middle" fill="#fff">5</text>
+                  </g>
+
+                  <rect x="28" y="302" width="484" height="40" rx="10" fill="rgba(16,185,129,0.16)" stroke="#10b981"/>
+                  <text x="270" y="327" text-anchor="middle" fill="#6ee7b7" font-size="13.5" font-weight="800">MST 총 비용 = 1 + 1 + 2 + 3 + 5 = 12 (간선 수 = 6 - 1 = 5개)</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>5 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 6: Kruskal & Union-Find ================= -->
+      <section class="slide" data-title="Kruskal 알고리즘 &amp; Union-Find (서로소 집합)">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">MST · EDGE-BASED</span> Kruskal &amp; Union-Find</div>
+            <h2 class="slide-title">Kruskal 알고리즘 &amp; Union-Find (서로소 집합)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.289 ~ 295</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Steps + Union-Find Code -->
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title"><span class="dot"></span>Kruskal 절차 (간선 중심 · <code class="inline">O(E log E)</code>)</div>
+                <ul class="bullet-list">
+                  <li><strong>1단계:</strong> 모든 간선을 가중치 <strong>오름차순 정렬</strong> (<code class="inline">O(E log E)</code>).</li>
+                  <li><strong>2단계:</strong> 가장 작은 간선 <code class="inline">(u, v)</code>부터 검사 → <strong><code class="inline">find(u) != find(v)</code></strong>이면 사이클이 없으므로 MST 추가 &amp; <code class="inline">union(u, v)</code>!</li>
+                  <li><strong>3단계:</strong> 선택된 간선이 <strong><code class="inline">n - 1</code>개</strong>가 되면 종료.</li>
+                </ul>
+              </div>
+
+              <div class="code-box flex-1">
+                <div class="code-head"><span>Union-Find (경로 압축 포함)</span><span class="code-lang">Python</span></div>
+                <pre class="code"><span class="kw">def</span> <span class="fn">find</span>(u):
+    <span class="kw">if</span> p[u] != u:
+<span class="hl-line">        p[u] = <span class="fn">find</span>(p[u])   <span class="cm"># 경로 압축 (Path Compression)</span></span>
+    <span class="kw">return</span> p[u]
+
+<span class="kw">def</span> <span class="fn">union</span>(u, v):
+    ru, rv = <span class="fn">find</span>(u), <span class="fn">find</span>(v)
+    <span class="kw">if</span> ru != rv:
+        p[rv] = ru          <span class="cm"># 두 집합 병합!</span></pre>
+              </div>
+            </div>
+
+            <!-- Right: Lecture 6-vertex Trace Table -->
+            <div class="card">
+              <div class="card-title"><span class="dot violet"></span>강의 6정점 예제 추적 &amp; <code class="inline">p[]</code> 부모 배열 변화</div>
+              <table class="styled-table flex-1">
+                <thead>
+                  <tr><th>순서</th><th>간선 (u, v, w)</th><th>판정</th><th><code class="inline">p[0..5]</code> 변화</th></tr>
+                </thead>
+                <tbody style="font-family:var(--font-mono); font-size:11.6px;">
+                  <tr><td>초기</td><td>-</td><td>각자 독립</td><td>[0, 1, 2, 3, 4, 5]</td></tr>
+                  <tr class="row-done"><td>1</td><td>(2, 3, w=1)</td><td>✅ 추가 (sum=1)</td><td>[0, 1, 2, <strong>2</strong>, 4, 5]</td></tr>
+                  <tr class="row-done"><td>2</td><td>(3, 4, w=1)</td><td>✅ 추가 (sum=2)</td><td>[0, 1, 2, 2, <strong>2</strong>, 5]</td></tr>
+                  <tr class="row-done"><td>3</td><td>(1, 2, w=2)</td><td>✅ 추가 (sum=4)</td><td>[0, 1, <strong>1</strong>, 2, 2, 5]</td></tr>
+                  <tr class="row-done"><td>4</td><td>(0, 2, w=3)</td><td>✅ 추가 (sum=7)</td><td>[0, <strong>0</strong>, 1, 2, 2, 5]</td></tr>
+                  <tr style="background:rgba(244,63,94,0.16); color:#fda4af;"><td>5</td><td>(0, 1, w=4)</td><td>❌ 사이클 스킵!</td><td>find(0)==find(1)==0</td></tr>
+                  <tr class="row-done"><td>6</td><td>(3, 5, w=5)</td><td>✅ 추가 (sum=12)</td><td>[0, 0, 0, 0, 0, <strong>0</strong>]</td></tr>
+                </tbody>
+              </table>
+              <div class="callout" style="font-size:12px;">
+                간선 5개(<code class="inline">n-1</code>) 선택 완료 → 마지막 <code class="inline">(4,5,6)</code>은 보지도 않고 종료!
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>6 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 7: Prim & Kruskal vs Prim 비교 ================= -->
+      <section class="slide" data-title="Prim 알고리즘 &amp; Kruskal vs Prim 비교">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">MST · VERTEX-BASED</span> Prim vs Kruskal</div>
+            <h2 class="slide-title">Prim 알고리즘 &amp; Kruskal vs Prim 완벽 비교</h2>
+          </div>
+          <div class="slide-ref">통합본 p.296 ~ 302</div>
+        </div>
+        <div class="slide-body">
+          <div class="callout violet" style="flex-shrink:0;">
+            <strong>Prim 알고리즘 원리 (정점 중심):</strong> 임의의 시작 정점 <code class="inline">V(T) = {r}</code>에서 출발 → 현재 트리 <code class="inline">V(T)</code>와 외부 정점을 잇는 간선 중 <strong>가장 가중치가 작고 사이클을 만들지 않는 간선</strong>을 매번 선택(Min Heap <code class="inline">heapq</code> 활용)하여 모든 정점이 포함될 때까지 확장!
+          </div>
+
+          <div class="card flex-1">
+            <div class="card-title"><span class="dot"></span>Kruskal vs Prim 핵심 비교표 (강의자료 p.301)</div>
+            <table class="styled-table flex-1">
+              <thead>
+                <tr>
+                  <th style="width:20%;">비교 항목</th>
+                  <th style="width:40%;">Kruskal 알고리즘</th>
+                  <th style="width:40%;">Prim 알고리즘</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>접근 방식</strong></td><td><strong>간선 중심</strong> (전체 간선 정렬 후 작은 순 선택)</td><td><strong>정점 중심</strong> (시작 정점에서 트리 점진 확장)</td></tr>
+                <tr><td><strong>중간 상태</strong></td><td>여러 개의 분리된 부분 트리(Forest) 형성</td><td>항상 <strong>하나의 연결된 트리</strong> 유지</td></tr>
+                <tr><td><strong>핵심 자료구조</strong></td><td>간선 정렬 + <strong>Union-Find</strong> (사이클 판별)</td><td>방문 집합 + <strong>우선순위 큐 (Min Heap)</strong></td></tr>
+                <tr><td><strong>시간 복잡도</strong></td><td style="font-family:var(--font-mono); color:#34d399;">O(E log E)</td><td style="font-family:var(--font-mono); color:#c4b5fd;">배열 O(V²) · 이진힙 O(E log V) · 피보나치 O(E+V log V)</td></tr>
+                <tr><td><strong>유리한 그래프</strong></td><td><strong style="color:#6ee7b7;">희소 그래프 (Sparse · 간선 적음)</strong></td><td><strong style="color:#c4b5fd;">밀집 그래프 (Dense · 간선 많음)</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>7 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 8: [인터랙티브] MST (Kruskal & Prim) 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] MST (Kruskal &amp; Prim) 단계별 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB 1</span> Kruskal &amp; Prim Simulator</div>
+            <h2 class="slide-title">[인터랙티브] MST (Kruskal &amp; Prim) 단계별 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">Union-Find parent[] · 경계 간선 실시간 추적</div>
+        </div>
+        <div class="slide-body" style="gap:9px;">
+          <div class="sim-toolbar">
+            <div class="btn-group" id="mstModeBtns">
+              <button class="sim-btn active" data-mmode="kruskal">Kruskal (Union-Find)</button>
+              <button class="sim-btn" data-mmode="prim">Prim (정점 확장)</button>
+            </div>
+            <div class="btn-group" id="mstPresetBtns">
+              <button class="sim-btn vio-active" data-mpreset="0">강의 6정점</button>
+              <button class="sim-btn" data-mpreset="1">8정점 예제</button>
+            </div>
+            <div class="btn-group">
+              <button class="sim-btn" id="mstPrevBtn">◀ 이전</button>
+              <button class="sim-btn" id="mstNextBtn">다음 단계 ▶</button>
+              <button class="sim-btn play" id="mstPlayBtn">▶ 자동 재생</button>
+              <button class="sim-btn" id="mstResetBtn">↺ 초기화</button>
+            </div>
+          </div>
+
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: SVG Graph -->
+            <div class="svg-stage" style="padding:8px;">
+              <svg id="mstSvg" viewBox="0 0 650 385" width="100%" height="100%"></svg>
+              <div style="position:absolute; top:10px; right:12px; font-family:var(--font-mono); font-size:12px; font-weight:800; color:#6ee7b7; background:rgba(15,31,27,0.9); padding:5px 10px; border-radius:8px; border:1px solid var(--accent-border);">
+                누적 MST 비용: <span id="mstCostText">0</span>
+              </div>
+            </div>
+
+            <!-- Right: Step Log + Edge/Parent State -->
+            <div class="col-stack">
+              <div class="step-log" id="mstLog">모드를 선택하고 [다음 단계 ▶]를 눌러 MST 구성 과정을 확인하세요!</div>
+              <div class="card flex-1" style="padding:11px 13px;">
+                <div class="card-title" style="justify-content:space-between; font-size:13.5px;">
+                  <span id="mstPanelTitle">정렬된 간선 리스트</span>
+                  <span id="mstStepBadge" style="font-family:var(--font-mono); font-size:11.5px; color:var(--accent-light);">Step 0 / 0</span>
+                </div>
+                <div class="edge-list" id="mstEdgeList"></div>
+                <div id="mstAuxBox" style="font-family:var(--font-mono); font-size:11.8px; color:#c4b5fd; background:#0d1d19; padding:7px 10px; border-radius:8px; border:1px solid var(--border);">
+                  parent[]: [0, 1, 2, 3, 4, 5]
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>8 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 9: 최단 경로 & Dijkstra 원리 ================= -->
+      <section class="slide" data-title="최단 경로 (Shortest Path) &amp; Dijkstra 원리">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">SHORTEST PATH</span> Dijkstra's Algorithm</div>
+            <h2 class="slide-title">최단 경로 (Shortest Path) &amp; Dijkstra 알고리즘 원리</h2>
+          </div>
+          <div class="slide-ref">통합본 p.303 ~ 309</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3" style="flex-shrink:0;">
+            <div class="card" style="padding:11px 14px;">
+              <div class="card-title" style="font-size:13.5px;"><span class="dot"></span>One-to-All (단일 출발점)</div>
+              <div style="font-size:12.2px; color:var(--text-sub);"><strong>Dijkstra</strong> (음수 간선 불가)<br/><strong>Bellman-Ford</strong> (음수 간선 가능)</div>
+            </div>
+            <div class="card" style="padding:11px 14px;">
+              <div class="card-title" style="font-size:13.5px;"><span class="dot violet"></span>All-to-One (단일 도착점)</div>
+              <div style="font-size:12.2px; color:var(--text-sub);">유방향 그래프의 <strong>모든 간선 방향을 반전</strong>시켜 One-to-All 수행!</div>
+            </div>
+            <div class="card" style="padding:11px 14px;">
+              <div class="card-title" style="font-size:13.5px;"><span class="dot cyan"></span>All-Pairs (모든 정점 쌍)</div>
+              <div style="font-size:12.2px; color:var(--text-sub);"><strong>Floyd-Warshall</strong> (<code class="inline">O(V³)</code>) 또는 모든 정점에서 Dijkstra 반복.</div>
+            </div>
+          </div>
+
+          <div class="grid-2 flex-1">
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>Dijkstra 핵심 3단계 (Relaxation 완화)</div>
+              <ul class="bullet-list flex-1" style="gap:9px;">
+                <li><strong>1. 초기화:</strong> 시작점 <code class="inline">r</code>의 거리 <code class="inline">y_r = 0</code>, 나머지 정점은 <code class="inline">∞</code>, 확정 집합 <code class="inline">S = ∅</code>.</li>
+                <li><strong>2. 최소 정점 확정:</strong> 미방문(<code class="inline">V - S</code>) 정점 중 <strong>현재 최단 거리 정점 <code class="inline">v</code></strong>를 선택해 <code class="inline">S</code>에 추가! (<strong>한번 확정된 거리는 불변!</strong>)</li>
+                <li><strong>3. 인접 정점 완화(Relaxation):</strong> <code class="inline">v</code>의 인접 정점 <code class="inline">w</code>에 대해:<br/>
+                <code class="inline">if y_v + c(v, w) &lt; y_w: y_w = y_v + c(v, w)</code></li>
+              </ul>
+            </div>
+
+            <div class="card" style="border-color:var(--violet-border);">
+              <div class="card-title"><span class="dot violet"></span>시간 복잡도 비교</div>
+              <table class="styled-table">
+                <thead>
+                  <tr><th>최소 거리 정점 탐색 방식</th><th>시간 복잡도</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>단순 배열 선형 탐색</td><td style="font-family:var(--font-mono); color:#fbbf24;">O(V²)</td></tr>
+                  <tr class="row-done"><td><strong>우선순위 큐 (Min Heap · heapq)</strong></td><td style="font-family:var(--font-mono); color:#34d399;"><strong>O(E log V)</strong></td></tr>
+                </tbody>
+              </table>
+              <div class="callout violet" style="margin-top:auto;">
+                <strong>핵심 전제:</strong> 모든 간선 가중치는 <strong>0 이상(<code class="inline">w ≥ 0</code>)</strong>이어야 합니다! 음수 가중치가 있으면 그리디 확정이 깨집니다.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>9 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 10: Dijkstra 추적 & 음수 가중치 불가 이유 ================= -->
+      <section class="slide" data-title="Dijkstra 단계별 추적 &amp; 음수 가중치 불가 반례">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">TRACE &amp; COUNTEREXAMPLE</span> Negative Weight Trap</div>
+            <h2 class="slide-title">Dijkstra 추적 &amp; 음수 가중치 불가 이유 (★시험 단골!)</h2>
+          </div>
+          <div class="slide-ref">통합본 p.310 ~ 319</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Lecture 6-vertex Trace -->
+            <div class="card">
+              <div class="card-title"><span class="dot"></span>강의 6정점 예제 (p.310~314, 시작점 = 0)</div>
+              <div style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);">간선: (0,1,1) (0,2,4) (1,2,2) (2,3,1) (3,4,8) (3,5,3) (4,5,4)</div>
+              <table class="styled-table flex-1" style="font-size:11.8px;">
+                <thead>
+                  <tr><th>루프</th><th>확정 v</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+                </thead>
+                <tbody style="font-family:var(--font-mono);">
+                  <tr><td>초기</td><td>-</td><td>0</td><td>∞</td><td>∞</td><td>∞</td><td>∞</td><td>∞</td></tr>
+                  <tr><td>1</td><td style="color:#34d399; font-weight:800;">0</td><td>[0]</td><td>1</td><td>4</td><td>∞</td><td>∞</td><td>∞</td></tr>
+                  <tr><td>2</td><td style="color:#34d399; font-weight:800;">1</td><td>[0]</td><td>[1]</td><td style="color:#fbbf24;">3</td><td>∞</td><td>∞</td><td>∞</td></tr>
+                  <tr><td>3</td><td style="color:#34d399; font-weight:800;">2</td><td>[0]</td><td>[1]</td><td>[3]</td><td style="color:#fbbf24;">4</td><td>∞</td><td>∞</td></tr>
+                  <tr><td>4</td><td style="color:#34d399; font-weight:800;">3</td><td>[0]</td><td>[1]</td><td>[3]</td><td>[4]</td><td style="color:#fbbf24;">12</td><td style="color:#fbbf24;">7</td></tr>
+                  <tr class="row-active"><td>5</td><td>5</td><td>[0]</td><td>[1]</td><td>[3]</td><td>[4]</td><td style="color:#34d399; font-weight:900;">11!</td><td>[7]</td></tr>
+                  <tr class="row-done"><td>6</td><td>4</td><td>[0]</td><td>[1]</td><td>[3]</td><td>[4]</td><td>[11]</td><td>[7]</td></tr>
+                </tbody>
+              </table>
+              <div style="font-size:12px; color:#6ee7b7;">정점 4는 처음 <code class="inline">3→4 (12)</code>였다가 <code class="inline">5→4 (7+4=11)</code>로 단축!</div>
+            </div>
+
+            <!-- Right: Negative Weight Counterexample SVG -->
+            <div class="card" style="border-color:rgba(244,63,94,0.45);">
+              <div class="card-title"><span class="dot rose"></span>⚠️ 음수 가중치가 불가한 이유 (p.319 반례)</div>
+              <div class="callout danger" style="font-size:12.2px;">
+                Dijkstra는 <strong>"이미 집합 <code class="inline">S</code>에 확정된 정점은 다시 갱신하지 않는다"</strong>는 그리디 가정에 의존합니다. 음수 간선이 있으면 멀리 돌아온 경로가 확정된 거리를 줄여 오답 발생! (→ <strong>Bellman-Ford</strong> 사용)
+              </div>
+              <div class="svg-stage flex-1" style="padding:10px;">
+                <svg viewBox="0 0 480 215" width="100%" height="100%" font-family="var(--font-mono)">
+                  <defs>
+                    <marker id="arrNeg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+                    </marker>
+                    <marker id="arrPos" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+                    </marker>
+                  </defs>
+                  <!-- A -> B (2), A -> C (5), C -> B (-6) -->
+                  <line x1="92" y1="95" x2="225" y2="52" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrPos)"/>
+                  <line x1="92" y1="110" x2="225" y2="155" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrPos)"/>
+                  <line x1="255" y1="142" x2="255" y2="74" stroke="#f43f5e" stroke-width="3.2" marker-end="url(#arrNeg)"/>
+
+                  <text x="150" y="60" fill="#cbd5e1" font-size="14" font-weight="800">+2</text>
+                  <text x="150" y="152" fill="#cbd5e1" font-size="14" font-weight="800">+5</text>
+                  <text x="274" y="114" fill="#fda4af" font-size="15" font-weight="900">-6 (음수!)</text>
+
+                  <circle cx="70"  cy="102" r="22" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><text x="70"  y="108" text-anchor="middle" fill="#fff" font-size="16" font-weight="900">A</text>
+                  <circle cx="255" cy="48"  r="22" fill="#4c1d95" stroke="#a78bfa" stroke-width="2.5"/><text x="255" y="54"  text-anchor="middle" fill="#fff" font-size="16" font-weight="900">B</text>
+                  <circle cx="255" cy="166" r="22" fill="#132823" stroke="#64748b" stroke-width="2"/><text x="255" y="172" text-anchor="middle" fill="#fff" font-size="16" font-weight="900">C</text>
+
+                  <rect x="320" y="26" width="148" height="162" rx="10" fill="rgba(244,63,94,0.12)" stroke="rgba(244,63,94,0.4)"/>
+                  <text x="394" y="52" text-anchor="middle" fill="#fda4af" font-size="12" font-weight="800">Dijkstra 결과:</text>
+                  <text x="394" y="74" text-anchor="middle" fill="#e2e8f0" font-size="11.5">B를 거리 2로</text>
+                  <text x="394" y="92" text-anchor="middle" fill="#e2e8f0" font-size="11.5">먼저 확정! ❌</text>
+                  <line x1="336" y1="110" x2="452" y2="110" stroke="rgba(244,63,94,0.3)"/>
+                  <text x="394" y="132" text-anchor="middle" fill="#34d399" font-size="12" font-weight="800">실제 최단경로:</text>
+                  <text x="394" y="154" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="800">A → C → B</text>
+                  <text x="394" y="174" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="900">5 + (-6) = -1!</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>10 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 11: [인터랙티브] Dijkstra 최단경로 시뮬레이터 ================= -->
+      <section class="slide" data-title="[인터랙티브] Dijkstra 최단경로 시뮬레이터">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">INTERACTIVE LAB 2</span> Dijkstra Simulator</div>
+            <h2 class="slide-title">[인터랙티브] Dijkstra 최단경로 &amp; 거리 테이블 시뮬레이터</h2>
+          </div>
+          <div class="slide-ref">확정 집합 S · 완화(Relaxation) 실시간 추적</div>
+        </div>
+        <div class="slide-body" style="gap:9px;">
+          <div class="sim-toolbar">
+            <div class="btn-group" id="dijkPresetBtns">
+              <button class="sim-btn active" data-dpreset="0">강의 6정점 (시작: 0)</button>
+              <button class="sim-btn" data-dpreset="1">5정점 예제 (시작: 0)</button>
+            </div>
+            <div class="btn-group">
+              <button class="sim-btn" id="dijkPrevBtn">◀ 이전</button>
+              <button class="sim-btn" id="dijkNextBtn">다음 루프 ▶</button>
+              <button class="sim-btn play" id="dijkPlayBtn">▶ 자동 재생</button>
+              <button class="sim-btn" id="dijkResetBtn">↺ 초기화</button>
+            </div>
+          </div>
+
+          <div class="grid-2-wide-left flex-1">
+            <!-- Left: SVG Graph -->
+            <div class="svg-stage" style="padding:8px;">
+              <svg id="dijkSvg" viewBox="0 0 650 385" width="100%" height="100%"></svg>
+              <div style="position:absolute; top:10px; right:12px; display:flex; gap:9px; font-size:11px; color:var(--text-muted); background:rgba(15,31,27,0.9); padding:4px 10px; border-radius:8px; border:1px solid var(--border);">
+                <span style="color:#34d399;">● 확정(S)</span>
+                <span style="color:#fbbf24;">━ 완화(Relax)</span>
+                <span style="color:#a78bfa;">━ 최단경로 트리</span>
+              </div>
+            </div>
+
+            <!-- Right: Distance Table -->
+            <div class="col-stack">
+              <div class="step-log" id="dijkLog">[다음 루프 ▶]을 눌러 미방문 최소 거리 정점 확정 및 완화 과정을 확인하세요!</div>
+              <div class="card flex-1" style="padding:11px 13px;">
+                <div class="card-title" style="justify-content:space-between; font-size:13.5px;">
+                  <span>실시간 거리 테이블</span>
+                  <span id="dijkStepBadge" style="font-family:var(--font-mono); font-size:11.5px; color:var(--accent-light);">Loop 0 / 0</span>
+                </div>
+                <table class="styled-table">
+                  <thead>
+                    <tr><th>도착노드 v</th><th>거리 y_v</th><th>부모 노드</th><th>집합 S</th></tr>
+                  </thead>
+                  <tbody id="dijkTableBody" style="font-family:var(--font-mono);"></tbody>
+                </table>
+                <div id="dijkSetBox" style="margin-top:auto; font-family:var(--font-mono); font-size:12px; color:#6ee7b7; background:#0d1d19; padding:7px 10px; border-radius:8px; border:1px solid var(--border);">
+                  확정 집합 S = { }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>11 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 12: Prim vs Dijkstra 비교 & Python 핵심 코드 ================= -->
+      <section class="slide" data-title="Prim vs Dijkstra 결정적 차이 &amp; Python heapq 코드">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">CRITICAL DIFF</span> Prim (MST) vs Dijkstra (SPT)</div>
+            <h2 class="slide-title">Prim vs Dijkstra 결정적 차이 &amp; Python <code class="inline">heapq</code> 코드</h2>
+          </div>
+          <div class="slide-ref">통합본 p.320 ~ 323</div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2 flex-1">
+            <!-- Left: Counterexample SVG showing different trees -->
+            <div class="card">
+              <div class="card-title"><span class="dot amber"></span>같은 그래프, 다른 결과 트리! (시작 정점 = <code class="inline">1</code>)</div>
+              <div class="svg-stage flex-1" style="padding:8px;">
+                <svg viewBox="0 0 540 285" width="100%" height="100%" font-family="var(--font-mono)">
+                  <!-- Left Mini: Prim MST -->
+                  <g transform="translate(8, 12)">
+                    <rect x="0" y="0" width="254" height="260" rx="10" fill="#0d1d19" stroke="#10b981"/>
+                    <text x="127" y="24" text-anchor="middle" fill="#34d399" font-size="13" font-weight="800">Prim (MST): 개별 간선 최소!</text>
+                    <!-- Non-chosen -->
+                    <line x1="55" y1="75" x2="200" y2="75" stroke="#334155" stroke-dasharray="4 3"/><text x="127" y="66" text-anchor="middle" fill="#64748b" font-size="11">25</text>
+                    <line x1="55" y1="190" x2="200" y2="75" stroke="#334155" stroke-dasharray="4 3"/><text x="115" y="126" fill="#64748b" font-size="11">13</text>
+                    <!-- Chosen: (1,2)=7, (2,4)=10, (4,3)=11 -->
+                    <g stroke="#10b981" stroke-width="3.8">
+                      <line x1="55" y1="75" x2="55" y2="190"/>
+                      <line x1="55" y1="190" x2="200" y2="190"/>
+                      <line x1="200" y1="190" x2="200" y2="75"/>
+                    </g>
+                    <text x="36" y="138" fill="#6ee7b7" font-size="12.5" font-weight="900">7</text>
+                    <text x="127" y="210" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="900">10</text>
+                    <text x="218" y="138" fill="#fbbf24" font-size="13" font-weight="900">11 ✓</text>
+
+                    <circle cx="55"  cy="75"  r="17" fill="#065f46" stroke="#34d399" stroke-width="2"/><text x="55"  y="81"  text-anchor="middle" fill="#fff" font-size="13" font-weight="900">1</text>
+                    <circle cx="55"  cy="190" r="17" fill="#132823" stroke="#10b981" stroke-width="2"/><text x="55"  y="196" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">2</text>
+                    <circle cx="200" cy="75"  r="17" fill="#132823" stroke="#10b981" stroke-width="2"/><text x="200" y="81"  text-anchor="middle" fill="#fff" font-size="13" font-weight="900">3</text>
+                    <circle cx="200" cy="190" r="17" fill="#132823" stroke="#10b981" stroke-width="2"/><text x="200" y="196" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">4</text>
+                    <text x="127" y="242" text-anchor="middle" fill="#6ee7b7" font-size="11.5">간선 (4,3)=11 &lt; (2,3)=13 선택!</text>
+                  </g>
+
+                  <!-- Right Mini: Dijkstra SPT -->
+                  <g transform="translate(278, 12)">
+                    <rect x="0" y="0" width="254" height="260" rx="10" fill="#141126" stroke="#8b5cf6"/>
+                    <text x="127" y="24" text-anchor="middle" fill="#c4b5fd" font-size="13" font-weight="800">Dijkstra (SPT): 누적 거리 최소!</text>
+                    <!-- Non-chosen -->
+                    <line x1="55" y1="75" x2="200" y2="75" stroke="#334155" stroke-dasharray="4 3"/><text x="127" y="66" text-anchor="middle" fill="#64748b" font-size="11">25</text>
+                    <line x1="200" y1="190" x2="200" y2="75" stroke="#334155" stroke-dasharray="4 3"/><text x="218" y="138" fill="#64748b" font-size="11">11</text>
+                    <!-- Chosen: (1,2)=7, (2,4)=10, (2,3)=13 -->
+                    <g stroke="#8b5cf6" stroke-width="3.8">
+                      <line x1="55" y1="75" x2="55" y2="190"/>
+                      <line x1="55" y1="190" x2="200" y2="190"/>
+                      <line x1="55" y1="190" x2="200" y2="75"/>
+                    </g>
+                    <text x="36" y="138" fill="#c4b5fd" font-size="12.5" font-weight="900">7</text>
+                    <text x="127" y="210" text-anchor="middle" fill="#c4b5fd" font-size="12.5" font-weight="900">10</text>
+                    <text x="115" y="126" fill="#fbbf24" font-size="13" font-weight="900">13 ✓</text>
+
+                    <circle cx="55"  cy="75"  r="17" fill="#4c1d95" stroke="#a78bfa" stroke-width="2"/><text x="55"  y="81"  text-anchor="middle" fill="#fff" font-size="13" font-weight="900">1</text>
+                    <circle cx="55"  cy="190" r="17" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2"/><text x="55"  y="196" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">2</text>
+                    <circle cx="200" cy="75"  r="17" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2"/><text x="200" y="81"  text-anchor="middle" fill="#fff" font-size="13" font-weight="900">3</text>
+                    <circle cx="200" cy="190" r="17" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2"/><text x="200" y="196" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">4</text>
+                    <text x="127" y="242" text-anchor="middle" fill="#c4b5fd" font-size="11.5">누적 7+13=20 &lt; 7+10+11=28 선택!</text>
+                  </g>
+                </svg>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">Prim은 <strong>트리 전체 총합 최소화</strong>, Dijkstra는 <strong>출발점→각 정점 누적 거리 최소화</strong>!</div>
+            </div>
+
+            <!-- Right: Python heapq Code Diff -->
+            <div class="col-stack">
+              <div class="code-box flex-1">
+                <div class="code-head"><span>Prim (Min Heap) — 개별 간선 비용 w만 push!</span><span class="code-lang">Python</span></div>
+                <pre class="code"><span class="kw">while</span> edges:
+    cost, u, v = heapq.<span class="fn">heappop</span>(edges)
+    <span class="kw">if</span> v <span class="kw">not in</span> visited:
+        visited.<span class="fn">add</span>(v); mst.<span class="fn">append</span>((u, v, cost))
+        <span class="kw">for</span> nxt, w <span class="kw">in</span> graph[v]:
+            <span class="kw">if</span> nxt <span class="kw">not in</span> visited:
+<span class="hl-line">                heapq.<span class="fn">heappush</span>(edges, (w, v, nxt))  <span class="cm"># 개별 간선 w!</span></span></pre>
+              </div>
+
+              <div class="code-box flex-1">
+                <div class="code-head"><span>Dijkstra (Min Heap) — 누적 거리 (cost + w)를 push!</span><span class="code-lang">Python</span></div>
+                <pre class="code"><span class="kw">while</span> q:
+    cost, u, path = heapq.<span class="fn">heappop</span>(q)
+    <span class="kw">if</span> u <span class="kw">not in</span> visited:
+        visited.<span class="fn">add</span>(u); dist[u] = cost
+        <span class="kw">for</span> v, w <span class="kw">in</span> graph[u]:
+            <span class="kw">if</span> v <span class="kw">not in</span> visited:
+<span class="hl-line">                heapq.<span class="fn">heappush</span>(q, (cost + w, v, path+[v])) <span class="cm"># 누적!</span></span></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · 최소 신장 트리(MST) · 최단 경로</span>
+          <span>12 / 13</span>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 13: 핵심 요약 & 기말 출제 포인트 ================= -->
+      <section class="slide" data-title="Part 7 핵심 요약 &amp; 기말 출제 포인트">
+        <div class="slide-accent-line"></div>
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker"><span class="kicker-badge">SUMMARY</span> Final Exam Checklist</div>
+            <h2 class="slide-title">Part 7 핵심 요약 &amp; 기말 출제 포인트</h2>
+          </div>
+          <div class="slide-ref">통합본 p.257 ~ 323 총정리</div>
+        </div>
+        <div class="slide-body">
+          <div class="checklist-grid flex-1">
+            <div class="check-card">
+              <div class="check-num">1</div>
+              <div>
+                <div class="check-title">오일러 경로 vs 오일러 회로 &amp; 그래프-트리 차이</div>
+                <div class="check-desc"><strong>오일러 경로:</strong> 홀수 차수 정점 2개(또는 0개) / <strong>오일러 회로:</strong> 모든 정점 차수 짝수. 트리는 사이클 없는 연결 그래프(<code class="inline">|E| = V - 1</code>).</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">2</div>
+              <div>
+                <div class="check-title">인접 행렬 <code class="inline">O(V²)</code> vs 인접 리스트 <code class="inline">O(V+E)</code></div>
+                <div class="check-desc">밀집 그래프·간선 확인 <code class="inline">O(1)</code>은 <strong>인접 행렬</strong>, 희소 그래프·이웃 순회·메모리 절약은 <strong>인접 리스트</strong>가 유리!</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">3</div>
+              <div>
+                <div class="check-title">DFS(스택 역순 push) vs BFS(큐 삽입 시 visited)</div>
+                <div class="check-desc">DFS 스택은 작은 번호 먼저 방문하려면 <code class="inline">reversed()</code>로 push! BFS는 <strong>큐에 넣을 때 즉시 <code class="inline">visited[nxt] = True</code></strong> 표시해 중복 삽입 방지.</div>
+              </div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-num">4</div>
+              <div>
+                <div class="check-title">Kruskal (Union-Find) vs Prim (Min Heap)</div>
+                <div class="check-desc"><strong>Kruskal</strong>: 간선 정렬 + Union-Find (<code class="inline">O(E log E)</code>, 희소 그래프 유리). <strong>Prim</strong>: 정점 확장 + 힙 (<code class="inline">O(V²)/O(E log V)</code>, 밀집 그래프 유리).</div>
+              </div>
+            </div>
+
+            <div class="check-card" style="grid-column: span 2; border-color:var(--violet-border); background:rgba(139,92,246,0.1);">
+              <div class="check-num">5</div>
+              <div>
+                <div class="check-title">Dijkstra 거리 테이블 · 음수 가중치 불가 이유 · Prim vs Dijkstra 차이</div>
+                <div class="check-desc">확정 집합 <code class="inline">S</code>에 들어간 노드는 재갱신하지 않으므로 <strong>음수 가중치 불가</strong>(→ Bellman-Ford 사용). 코드 한 줄 차이: Prim은 <strong>개별 간선 <code class="inline">w</code></strong>, Dijkstra는 <strong>누적 거리 <code class="inline">cost + w</code></strong>를 힙에 push!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Part 7. 그래프 · MST · 최단 경로 — 자료구조 기말고사 완벽 정복!</span>
+          <span>13 / 13</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <nav class="bottom-controls" aria-label="슬라이드 이동 컨트롤">
+    <button class="ctrl-btn" id="prevBtn">← 이전</button>
+    <span class="slide-counter" id="slideCounter">01 / 13</span>
+    <button class="ctrl-btn" id="nextBtn">다음 →</button>
+    <span class="key-hint">← → 이동 · M 목차 · F 전체화면</span>
+  </nav>
+
+  <script>
+    /* ============================================================
+       1. PRESENTATION ENGINE
+       ============================================================ */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    const stageFrame = document.getElementById('stageFrame');
+    const progressFill = document.getElementById('progressFill');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const tocDrawer = document.getElementById('tocDrawer');
+    const tocBackdrop = document.getElementById('tocBackdrop');
+    const tocList = document.getElementById('tocList');
+    const tocToggleBtn = document.getElementById('tocToggleBtn');
+    const tocCloseBtn = document.getElementById('tocCloseBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    function scaleStage() {
+      const padX = document.body.classList.contains('is-fullscreen') ? 16 : 40;
+      const padY = document.body.classList.contains('is-fullscreen') ? 16 : 104;
+      const availW = Math.max(320, window.innerWidth - padX);
+      const availH = Math.max(240, window.innerHeight - padY);
+      stageFrame.style.transform = `scale(${Math.min(availW / 1280, availH / 720, 1.35)})`;
+    }
+    window.addEventListener('resize', scaleStage);
+    scaleStage();
+
+    slides.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'toc-item';
+      btn.innerHTML = `<span class="toc-num">${String(idx + 1).padStart(2, '0')}</span><span>${s.dataset.title || `Slide ${idx + 1}`}</span>`;
+      btn.addEventListener('click', () => { goToSlide(idx); closeToc(); });
+      tocList.appendChild(btn);
+    });
+
+    function goToSlide(idx) {
+      const next = Math.max(0, Math.min(totalSlides - 1, idx));
+      slides[currentSlide].classList.remove('active');
+      currentSlide = next;
+      slides[currentSlide].classList.add('active');
+      progressFill.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+      slideCounter.textContent = `${String(currentSlide + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === totalSlides - 1;
+      Array.from(tocList.children).forEach((el, i) => el.classList.toggle('active', i === currentSlide));
+      if (currentSlide !== 7) stopMstPlay();
+      if (currentSlide !== 10) stopDijkPlay();
+    }
+
+    function openToc() { tocDrawer.classList.add('open'); tocBackdrop.classList.add('open'); tocToggleBtn.classList.add('active'); }
+    function closeToc() { tocDrawer.classList.remove('open'); tocBackdrop.classList.remove('open'); tocToggleBtn.classList.remove('active'); }
+    tocToggleBtn.addEventListener('click', () => tocDrawer.classList.contains('open') ? closeToc() : openToc());
+    tocCloseBtn.addEventListener('click', closeToc);
+    tocBackdrop.addEventListener('click', closeToc);
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+      scaleStage();
+    });
+
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); goToSlide(currentSlide + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToSlide(currentSlide - 1); }
+      else if (e.key === 'Home') goToSlide(0);
+      else if (e.key === 'End') goToSlide(totalSlides - 1);
+      else if (e.key === 'm' || e.key === 'M') tocDrawer.classList.contains('open') ? closeToc() : openToc();
+      else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape') closeToc();
+    });
+    goToSlide(0);
+
+    /* ============================================================
+       2. SLIDE 8: INTERACTIVE MST (KRUSKAL & PRIM) SIMULATOR
+       ============================================================ */
+    const MST_GRAPHS = [
+      {
+        name: '강의 6정점',
+        nodes: [
+          { id: 0, x: 95,  y: 95 },
+          { id: 1, x: 245, y: 80 },
+          { id: 2, x: 185, y: 245 },
+          { id: 3, x: 375, y: 175 },
+          { id: 4, x: 435, y: 310 },
+          { id: 5, x: 565, y: 180 }
+        ],
+        edges: [
+          { u: 0, v: 1, w: 4 }, { u: 0, v: 2, w: 3 }, { u: 1, v: 2, w: 2 },
+          { u: 2, v: 3, w: 1 }, { u: 3, v: 4, w: 1 }, { u: 3, v: 5, w: 5 },
+          { u: 4, v: 5, w: 6 }
+        ]
+      },
+      {
+        name: '8정점 예제',
+        nodes: [
+          { id: 0, x: 75,  y: 190 },
+          { id: 1, x: 185, y: 75 },
+          { id: 2, x: 185, y: 305 },
+          { id: 3, x: 335, y: 75 },
+          { id: 4, x: 335, y: 190 },
+          { id: 5, x: 335, y: 305 },
+          { id: 6, x: 505, y: 105 },
+          { id: 7, x: 525, y: 280 }
+        ],
+        edges: [
+          { u: 0, v: 1, w: 4 }, { u: 0, v: 2, w: 8 }, { u: 1, v: 2, w: 11 },
+          { u: 1, v: 3, w: 8 }, { u: 2, v: 4, w: 7 }, { u: 2, v: 5, w: 1 },
+          { u: 3, v: 4, w: 2 }, { u: 3, v: 6, w: 7 }, { u: 4, v: 5, w: 6 },
+          { u: 5, v: 7, w: 2 }, { u: 6, v: 7, w: 9 }
+        ]
+      }
+    ];
+
+    let mstMode = 'kruskal';
+    let mstPresetIdx = 0;
+    let mstSteps = [];
+    let mstIdx = 0;
+    var mstTimer = null;
+
+    const mstSvg = document.getElementById('mstSvg');
+    const mstLog = document.getElementById('mstLog');
+    const mstCostText = document.getElementById('mstCostText');
+    const mstPanelTitle = document.getElementById('mstPanelTitle');
+    const mstStepBadge = document.getElementById('mstStepBadge');
+    const mstEdgeList = document.getElementById('mstEdgeList');
+    const mstAuxBox = document.getElementById('mstAuxBox');
+    const mstPrevBtn = document.getElementById('mstPrevBtn');
+    const mstNextBtn = document.getElementById('mstNextBtn');
+    const mstPlayBtn = document.getElementById('mstPlayBtn');
+    const mstResetBtn = document.getElementById('mstResetBtn');
+
+    function buildMstSteps(mode, g) {
+      const n = g.nodes.length;
+      const steps = [];
+      const keyOf = (e) => `${Math.min(e.u, e.v)}-${Math.max(e.u, e.v)}`;
+
+      if (mode === 'kruskal') {
+        const sorted = [...g.edges].sort((a, b) => a.w - b.w || a.u - b.u || a.v - b.v);
+        const parent = Array.from({ length: n }, (_, i) => i);
+        const find = (x) => { while (parent[x] !== x) x = parent[x]; return x; };
+        const taken = [];
+        const skipped = [];
+        let cost = 0;
+
+        steps.push({
+          taken: [], skipped: [], checking: null, activeNodes: [], cost: 0,
+          list: sorted.map(e => ({ ...e, status: 'pending' })),
+          aux: `parent[]: [${parent.join(', ')}]`,
+          msg: `Kruskal 시작: 총 ${sorted.length}개 간선을 가중치 오름차순으로 정렬했습니다.`
+        });
+
+        for (let i = 0; i < sorted.length && taken.length < n - 1; i++) {
+          const e = sorted[i];
+          const ru = find(e.u), rv = find(e.v);
+          const ek = keyOf(e);
+          if (ru !== rv) {
+            parent[rv] = ru;
+            taken.push(ek);
+            cost += e.w;
+            steps.push({
+              taken: [...taken], skipped: [...skipped], checking: ek,
+              activeNodes: [...new Set(taken.flatMap(k => k.split('-').map(Number)))],
+              cost,
+              list: sorted.map(x => ({
+                ...x,
+                status: keyOf(x) === ek ? 'checking' : (taken.includes(keyOf(x)) ? 'taken' : (skipped.includes(keyOf(x)) ? 'skipped' : 'pending'))
+              })),
+              aux: `parent[]: [${parent.join(', ')}]`,
+              msg: `✅ 간선 (${e.u}, ${e.v}, w=${e.w}): find(${e.u})=${ru} ≠ find(${e.v})=${rv} → MST 추가! (누적 ${cost})`
+            });
+          } else {
+            skipped.push(ek);
+            steps.push({
+              taken: [...taken], skipped: [...skipped], checking: ek,
+              activeNodes: [...new Set(taken.flatMap(k => k.split('-').map(Number)))],
+              cost,
+              list: sorted.map(x => ({
+                ...x,
+                status: keyOf(x) === ek ? 'skipped' : (taken.includes(keyOf(x)) ? 'taken' : (skipped.includes(keyOf(x)) ? 'skipped' : 'pending'))
+              })),
+              aux: `parent[]: [${parent.join(', ')}]`,
+              msg: `❌ 간선 (${e.u}, ${e.v}, w=${e.w}): find(${e.u}) == find(${e.v}) == ${ru} → 사이클 발생! 스킵.`
+            });
+          }
+        }
+        steps.push({
+          taken: [...taken], skipped: [...skipped], checking: null,
+          activeNodes: g.nodes.map(x => x.id), cost,
+          list: sorted.map(x => ({ ...x, status: taken.includes(keyOf(x)) ? 'taken' : (skipped.includes(keyOf(x)) ? 'skipped' : 'pending') })),
+          aux: `parent[]: [${parent.join(', ')}]`,
+          msg: `🎉 Kruskal 완료! 간선 ${taken.length}개 선택, 최소 신장 트리 총 비용 = ${cost}.`
+        });
+      } else {
+        // Prim from vertex 0
+        const inTree = new Set([0]);
+        const taken = [];
+        let cost = 0;
+
+        const getFrontier = () => g.edges
+          .filter(e => (inTree.has(e.u) && !inTree.has(e.v)) || (inTree.has(e.v) && !inTree.has(e.u)))
+          .sort((a, b) => a.w - b.w);
+
+        steps.push({
+          taken: [], skipped: [], checking: null, activeNodes: [0], cost: 0,
+          list: getFrontier().map(e => ({ ...e, status: 'pending' })),
+          aux: `V(T) = { 0 }`,
+          msg: `Prim 시작: 정점 0에서 출발하여 경계 간선 중 최소 비용 간선을 선택합니다.`
+        });
+
+        while (inTree.size < n) {
+          const front = getFrontier();
+          if (front.length === 0) break;
+          const best = front[0];
+          const ek = keyOf(best);
+          const nextV = inTree.has(best.u) ? best.v : best.u;
+          taken.push(ek);
+          inTree.add(nextV);
+          cost += best.w;
+          const nextFront = getFrontier();
+          steps.push({
+            taken: [...taken], skipped: [], checking: ek,
+            activeNodes: [...inTree], cost,
+            list: nextFront.map(e => ({ ...e, status: 'pending' })),
+            aux: `V(T) = { ${[...inTree].sort((a,b)=>a-b).join(', ')} }`,
+            msg: `✅ 최소 경계 간선 (${best.u}, ${best.v}, w=${best.w}) 선택 → 정점 ${nextV} 합류! (누적 ${cost})`
+          });
+        }
+        steps.push({
+          taken: [...taken], skipped: [], checking: null,
+          activeNodes: [...inTree], cost,
+          list: [],
+          aux: `V(T) = { ${[...inTree].sort((a,b)=>a-b).join(', ')} } (완료!)`,
+          msg: `🎉 Prim 완료! 모든 ${n}개 정점 연결 완료, MST 총 비용 = ${cost}.`
+        });
+      }
+      return steps;
+    }
+
+    function renderMst() {
+      const g = MST_GRAPHS[mstPresetIdx];
+      const st = mstSteps[mstIdx];
+      const keyOf = (e) => `${Math.min(e.u, e.v)}-${Math.max(e.u, e.v)}`;
+
+      mstLog.textContent = st.msg;
+      mstCostText.textContent = st.cost;
+      mstStepBadge.textContent = `Step ${mstIdx} / ${mstSteps.length - 1}`;
+      mstPanelTitle.textContent = mstMode === 'kruskal' ? '정렬된 간선 리스트 (오름차순)' : '현재 후보 경계 간선 (Min Heap)';
+      mstAuxBox.textContent = st.aux;
+      mstPrevBtn.disabled = mstIdx <= 0;
+      mstNextBtn.disabled = mstIdx >= mstSteps.length - 1;
+
+      // Render Edge List
+      mstEdgeList.innerHTML = st.list.length
+        ? st.list.map(e => {
+            const tag = e.status === 'taken' ? '✅ 선택' : (e.status === 'skipped' ? '❌ 사이클' : (e.status === 'checking' ? '🔍 선택!' : '대기'));
+            return `<div class="edge-row ${e.status}"><span>(${e.u} — ${e.v})</span><span>w = ${e.w} · ${tag}</span></div>`;
+          }).join('')
+        : '<div class="edge-row taken"><span>모든 정점이 MST에 포함되었습니다!</span></div>';
+
+      // Render SVG
+      let svg = '';
+      g.edges.forEach((e) => {
+        const nu = g.nodes[e.u], nv = g.nodes[e.v];
+        const ek = keyOf(e);
+        const isTaken = st.taken.includes(ek);
+        const isCheck = st.checking === ek;
+        const isSkip = st.skipped.includes(ek);
+
+        let stroke = '#334155', sw = 2.4, dash = '';
+        if (isCheck && isSkip) { stroke = '#f43f5e'; sw = 3.5; dash = '6 4'; }
+        else if (isCheck) { stroke = '#fbbf24'; sw = 4.5; }
+        else if (isTaken) { stroke = '#10b981'; sw = 4; }
+        else if (isSkip) { stroke = 'rgba(244,63,94,0.35)'; sw = 1.8; dash = '5 5'; }
+
+        svg += `<line x1="${nu.x}" y1="${nu.y}" x2="${nv.x}" y2="${nv.y}" stroke="${stroke}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`;
+        const mx = (nu.x + nv.x) / 2, my = (nu.y + nv.y) / 2;
+        svg += `<rect x="${mx - 13}" y="${my - 11}" width="26" height="21" rx="6" fill="#07120f" stroke="${isTaken || isCheck ? stroke : '#334155'}"/>`;
+        svg += `<text x="${mx}" y="${my + 4}" text-anchor="middle" fill="${isCheck ? '#fde68a' : (isTaken ? '#6ee7b7' : '#94a3b8')}" font-size="12" font-weight="800" class="mono">${e.w}</text>`;
+      });
+
+      g.nodes.forEach((n) => {
+        const active = st.activeNodes.includes(n.id);
+        svg += `<circle cx="${n.x}" cy="${n.y}" r="22" fill="${active ? '#065f46' : '#132823'}" stroke="${active ? '#34d399' : '#64748b'}" stroke-width="${active ? 3 : 2}"/>`;
+        svg += `<text x="${n.x}" y="${n.y + 6}" text-anchor="middle" fill="#fff" font-size="16" font-weight="900" class="mono">${n.id}</text>`;
+      });
+      mstSvg.innerHTML = svg;
+    }
+
+    function stopMstPlay() { if (mstTimer) { clearInterval(mstTimer); mstTimer = null; mstPlayBtn.textContent = '▶ 자동 재생'; } }
+    function rebuildMst() { stopMstPlay(); mstSteps = buildMstSteps(mstMode, MST_GRAPHS[mstPresetIdx]); mstIdx = 0; renderMst(); }
+
+    document.querySelectorAll('#mstModeBtns .sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mstModeBtns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mstMode = btn.dataset.mmode;
+        rebuildMst();
+      });
+    });
+    document.querySelectorAll('#mstPresetBtns .sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mstPresetBtns .sim-btn').forEach(b => b.classList.remove('vio-active'));
+        btn.classList.add('vio-active');
+        mstPresetIdx = Number(btn.dataset.mpreset);
+        rebuildMst();
+      });
+    });
+    mstPrevBtn.addEventListener('click', () => { stopMstPlay(); if (mstIdx > 0) { mstIdx--; renderMst(); } });
+    mstNextBtn.addEventListener('click', () => { stopMstPlay(); if (mstIdx < mstSteps.length - 1) { mstIdx++; renderMst(); } });
+    mstResetBtn.addEventListener('click', () => { stopMstPlay(); mstIdx = 0; renderMst(); });
+    mstPlayBtn.addEventListener('click', () => {
+      if (mstTimer) { stopMstPlay(); return; }
+      if (mstIdx >= mstSteps.length - 1) mstIdx = 0;
+      mstPlayBtn.textContent = '⏸ 정지';
+      mstTimer = setInterval(() => {
+        if (mstIdx < mstSteps.length - 1) { mstIdx++; renderMst(); }
+        else stopMstPlay();
+      }, 1050);
+    });
+    rebuildMst();
+
+    /* ============================================================
+       3. SLIDE 11: INTERACTIVE DIJKSTRA SHORTEST-PATH SIMULATOR
+       ============================================================ */
+    const DIJK_GRAPHS = [
+      {
+        nodes: [
+          { id: 0, x: 80,  y: 190 },
+          { id: 1, x: 195, y: 78 },
+          { id: 2, x: 240, y: 270 },
+          { id: 3, x: 385, y: 175 },
+          { id: 4, x: 545, y: 88 },
+          { id: 5, x: 545, y: 280 }
+        ],
+        edges: [
+          { u: 0, v: 1, w: 1 }, { u: 0, v: 2, w: 4 }, { u: 1, v: 2, w: 2 },
+          { u: 2, v: 3, w: 1 }, { u: 3, v: 4, w: 8 }, { u: 3, v: 5, w: 3 },
+          { u: 4, v: 5, w: 4 }
+        ]
+      },
+      {
+        nodes: [
+          { id: 0, x: 90,  y: 190 },
+          { id: 1, x: 260, y: 80 },
+          { id: 2, x: 490, y: 80 },
+          { id: 3, x: 260, y: 300 },
+          { id: 4, x: 490, y: 300 }
+        ],
+        edges: [
+          { u: 0, v: 1, w: 10 }, { u: 0, v: 3, w: 5 }, { u: 1, v: 2, w: 1 },
+          { u: 1, v: 3, w: 3 },  { u: 2, v: 4, w: 4 }, { u: 3, v: 2, w: 9 },
+          { u: 3, v: 4, w: 2 }
+        ]
+      }
+    ];
+
+    let dijkPresetIdx = 0;
+    let dijkSteps = [];
+    let dijkIdx = 0;
+    var dijkTimer = null;
+
+    const dijkSvg = document.getElementById('dijkSvg');
+    const dijkLog = document.getElementById('dijkLog');
+    const dijkStepBadge = document.getElementById('dijkStepBadge');
+    const dijkTableBody = document.getElementById('dijkTableBody');
+    const dijkSetBox = document.getElementById('dijkSetBox');
+    const dijkPrevBtn = document.getElementById('dijkPrevBtn');
+    const dijkNextBtn = document.getElementById('dijkNextBtn');
+    const dijkPlayBtn = document.getElementById('dijkPlayBtn');
+    const dijkResetBtn = document.getElementById('dijkResetBtn');
+
+    function buildDijkSteps(g) {
+      const n = g.nodes.length;
+      const dist = Array(n).fill(Infinity);
+      const parent = Array(n).fill(null);
+      const S = [];
+      dist[0] = 0;
+      const steps = [];
+      const keyOf = (u, v) => `${Math.min(u, v)}-${Math.max(u, v)}`;
+
+      steps.push({
+        dist: [...dist], parent: [...parent], S: [], picked: null, relaxedEdges: [], updatedNodes: [],
+        msg: '초기화: 시작 정점 0의 거리 = 0, 나머지 = ∞, 확정 집합 S = ∅.'
+      });
+
+      for (let loop = 1; loop <= n; loop++) {
+        let u = -1, best = Infinity;
+        for (let i = 0; i < n; i++) {
+          if (!S.includes(i) && dist[i] < best) { best = dist[i]; u = i; }
+        }
+        if (u === -1) break;
+        S.push(u);
+
+        const relaxedEdges = [];
+        const updatedNodes = [];
+        g.edges.forEach((e) => {
+          const v = e.u === u ? e.v : (e.v === u ? e.u : -1);
+          if (v !== -1 && !S.includes(v)) {
+            if (dist[u] + e.w < dist[v]) {
+              dist[v] = dist[u] + e.w;
+              parent[v] = u;
+              relaxedEdges.push(keyOf(u, v));
+              updatedNodes.push(v);
+            }
+          }
+        });
+
+        steps.push({
+          dist: [...dist], parent: [...parent], S: [...S], picked: u,
+          relaxedEdges, updatedNodes,
+          msg: updatedNodes.length
+            ? `Loop ${loop}: 최소 거리 정점 ${u}(y=${dist[u]}) 확정! 인접 정점 [${updatedNodes.join(', ')}] 거리 단축(Relaxation)!`
+            : `Loop ${loop}: 최소 거리 정점 ${u}(y=${dist[u]}) 확정! (갱신되는 이웃 없음)`
+        });
+      }
+
+      steps.push({
+        dist: [...dist], parent: [...parent], S: [...S], picked: null, relaxedEdges: [], updatedNodes: [],
+        msg: `🎉 Dijkstra 완료! 시작점 0에서 모든 정점까지의 최단 거리 및 최단 경로 트리(보라색) 완성!`
+      });
+      return steps;
+    }
+
+    function renderDijk() {
+      const g = DIJK_GRAPHS[dijkPresetIdx];
+      const st = dijkSteps[dijkIdx];
+      const keyOf = (u, v) => `${Math.min(u, v)}-${Math.max(u, v)}`;
+
+      dijkLog.textContent = st.msg;
+      dijkStepBadge.textContent = `Loop ${dijkIdx} / ${dijkSteps.length - 1}`;
+      dijkSetBox.textContent = `확정 집합 S = { ${st.S.join(', ')} }`;
+      dijkPrevBtn.disabled = dijkIdx <= 0;
+      dijkNextBtn.disabled = dijkIdx >= dijkSteps.length - 1;
+
+      // Table
+      dijkTableBody.innerHTML = g.nodes.map((n) => {
+        const inS = st.S.includes(n.id);
+        const isUpd = st.updatedNodes.includes(n.id);
+        const cls = isUpd ? 'row-active' : (inS ? 'row-done' : '');
+        const dStr = st.dist[n.id] === Infinity ? '∞' : st.dist[n.id];
+        const pStr = st.parent[n.id] === null ? '-' : st.parent[n.id];
+        return `<tr class="${cls}"><td>${n.id}${n.id === st.picked ? ' ★' : ''}</td><td>${dStr}${isUpd ? ' ↓' : ''}</td><td>${pStr}</td><td>${inS ? '✅ S' : '미방문'}</td></tr>`;
+      }).join('');
+
+      // SPT Edges
+      const sptKeys = new Set();
+      st.parent.forEach((p, v) => { if (p !== null) sptKeys.add(keyOf(p, v)); });
+
+      // SVG
+      let svg = '';
+      g.edges.forEach((e) => {
+        const nu = g.nodes[e.u], nv = g.nodes[e.v];
+        const ek = keyOf(e.u, e.v);
+        const isRelax = st.relaxedEdges.includes(ek);
+        const isSpt = sptKeys.has(ek);
+        const stroke = isRelax ? '#fbbf24' : (isSpt ? '#8b5cf6' : '#334155');
+        const sw = isRelax ? 4.5 : (isSpt ? 3.8 : 2.2);
+        svg += `<line x1="${nu.x}" y1="${nu.y}" x2="${nv.x}" y2="${nv.y}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>`;
+        const mx = (nu.x + nv.x) / 2, my = (nu.y + nv.y) / 2;
+        svg += `<rect x="${mx - 13}" y="${my - 11}" width="26" height="21" rx="6" fill="#07120f" stroke="${isRelax || isSpt ? stroke : '#334155'}"/>`;
+        svg += `<text x="${mx}" y="${my + 4}" text-anchor="middle" fill="${isRelax ? '#fde68a' : (isSpt ? '#c4b5fd' : '#94a3b8')}" font-size="12" font-weight="800" class="mono">${e.w}</text>`;
+      });
+
+      g.nodes.forEach((n) => {
+        const inS = st.S.includes(n.id);
+        const isPicked = st.picked === n.id;
+        const fill = isPicked ? '#059669' : (inS ? '#065f46' : '#132823');
+        const stroke = isPicked ? '#fbbf24' : (inS ? '#34d399' : '#64748b');
+        if (isPicked) svg += `<circle cx="${n.x}" cy="${n.y}" r="30" fill="none" stroke="#fbbf24" stroke-width="2.2" opacity="0.7"/>`;
+        svg += `<circle cx="${n.x}" cy="${n.y}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="${isPicked ? 3.2 : 2.4}"/>`;
+        svg += `<text x="${n.x}" y="${n.y + 6}" text-anchor="middle" fill="#fff" font-size="16" font-weight="900" class="mono">${n.id}</text>`;
+        const dStr = st.dist[n.id] === Infinity ? '∞' : st.dist[n.id];
+        svg += `<rect x="${n.x + 18}" y="${n.y - 26}" width="32" height="19" rx="5" fill="#141126" stroke="${inS ? '#34d399' : '#8b5cf6'}"/>`;
+        svg += `<text x="${n.x + 34}" y="${n.y - 13}" text-anchor="middle" fill="${inS ? '#6ee7b7' : '#c4b5fd'}" font-size="11" font-weight="800" class="mono">${dStr}</text>`;
+      });
+      dijkSvg.innerHTML = svg;
+    }
+
+    function stopDijkPlay() { if (dijkTimer) { clearInterval(dijkTimer); dijkTimer = null; dijkPlayBtn.textContent = '▶ 자동 재생'; } }
+    function rebuildDijk() { stopDijkPlay(); dijkSteps = buildDijkSteps(DIJK_GRAPHS[dijkPresetIdx]); dijkIdx = 0; renderDijk(); }
+
+    document.querySelectorAll('#dijkPresetBtns .sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#dijkPresetBtns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        dijkPresetIdx = Number(btn.dataset.dpreset);
+        rebuildDijk();
+      });
+    });
+    dijkPrevBtn.addEventListener('click', () => { stopDijkPlay(); if (dijkIdx > 0) { dijkIdx--; renderDijk(); } });
+    dijkNextBtn.addEventListener('click', () => { stopDijkPlay(); if (dijkIdx < dijkSteps.length - 1) { dijkIdx++; renderDijk(); } });
+    dijkResetBtn.addEventListener('click', () => { stopDijkPlay(); dijkIdx = 0; renderDijk(); });
+    dijkPlayBtn.addEventListener('click', () => {
+      if (dijkTimer) { stopDijkPlay(); return; }
+      if (dijkIdx >= dijkSteps.length - 1) dijkIdx = 0;
+      dijkPlayBtn.textContent = '⏸ 정지';
+      dijkTimer = setInterval(() => {
+        if (dijkIdx < dijkSteps.length - 1) { dijkIdx++; renderDijk(); }
+        else stopDijkPlay();
+      }, 1150);
+    });
+    rebuildDijk();
+  </script>
+</body>
+</html>
